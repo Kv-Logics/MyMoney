@@ -426,6 +426,9 @@ async def handle_mcp_post(request: Request):
 
         try:
             res_content = execute_mcp_tool(tool_name, arguments, user)
+            if tool_name and not tool_name.startswith(("get_", "list_", "read_", "search_", "summary_")):
+                from app.services.sync_manager import notify_user_sync
+                notify_user_sync(user_id, resource=tool_name)
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,

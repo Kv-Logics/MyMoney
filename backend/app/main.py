@@ -22,7 +22,8 @@ from app.routers import (
     mcp,
     profit,
     push,
-    pocket_money
+    pocket_money,
+    sync
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -116,6 +117,7 @@ app.include_router(mcp.router)
 app.include_router(profit.router)
 app.include_router(push.router)
 app.include_router(pocket_money.router)
+app.include_router(sync.router)
 
 # Mount receipt uploads folder statically
 base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

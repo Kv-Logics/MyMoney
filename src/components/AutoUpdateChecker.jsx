@@ -5,7 +5,7 @@ import { AppLauncher } from '@capacitor/app-launcher';
 import { Browser } from '@capacitor/browser';
 
 const GITHUB_REPO = 'Kv-Logics/MyMoney';
-export const DEFAULT_FALLBACK_VERSION = '1.0.4';
+export const DEFAULT_FALLBACK_VERSION = '1.0.5';
 
 // Compare two semver strings (e.g., "1.0.2" vs "1.0.1")
 function isNewerVersion(remote, local) {

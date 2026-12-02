@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { API_BASE, fetchWithAuth } from '../api';
 
 const AppContext = createContext();
@@ -341,6 +342,111 @@ export function AppProvider({ children }) {
   useEffect(() => {
     startBackendCheckAndInitialization();
   }, [startBackendCheckAndInitialization]);
+
+  // --- Real-Time Sync (SSE + App Resume / Tab Focus + Fallback Version Check) ---
+  const lastSyncTsRef = useRef(0);
+  const syncDebounceRef = useRef(null);
+
+  useEffect(() => {
+    if (!token || !isServerAwake) return;
+
+    let isMounted = true;
+    let eventSource = null;
+    let appStateListener = null;
+
+    const triggerSilentSync = () => {
+      if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
+      syncDebounceRef.current = setTimeout(async () => {
+        if (!isMounted) return;
+        try {
+          await loadAllDataInternal(token);
+        } catch (err) {
+          console.debug('Background sync skipped:', err?.message || err);
+        }
+      }, 300);
+    };
+
+    const checkSyncVersion = async () => {
+      if (!isMounted || document.visibilityState === 'hidden') return;
+      try {
+        const res = await fetchWithAuth('/api/sync/version', {}, token);
+        if (res && typeof res.ts === 'number' && res.ts > lastSyncTsRef.current) {
+          lastSyncTsRef.current = res.ts;
+          triggerSilentSync();
+        }
+      } catch (err) {
+        console.debug('Sync version check skipped:', err?.message || err);
+      }
+    };
+
+    // 1. Live SSE Stream
+    try {
+      const streamUrl = `${API_BASE}/api/sync/stream?token=${encodeURIComponent(token)}`;
+      eventSource = new EventSource(streamUrl);
+      eventSource.onmessage = (event) => {
+        if (!isMounted || !event?.data) return;
+        try {
+          const payload = JSON.parse(event.data);
+          if (payload.type === 'connected' && typeof payload.ts === 'number') {
+            if (lastSyncTsRef.current === 0) {
+              lastSyncTsRef.current = payload.ts;
+            } else if (payload.ts > lastSyncTsRef.current) {
+              lastSyncTsRef.current = payload.ts;
+              triggerSilentSync();
+            }
+          } else if (payload.type === 'data_changed') {
+            if (typeof payload.ts === 'number') {
+              lastSyncTsRef.current = payload.ts;
+            }
+            triggerSilentSync();
+          }
+        } catch (e) {
+          // Ignore malformed keepalive/comments
+        }
+      };
+    } catch (err) {
+      console.debug('EventSource init failed:', err);
+    }
+
+    // 2. Web Tab Focus / Visibility Resume
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkSyncVersion();
+      }
+    };
+    const handleFocus = () => checkSyncVersion();
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', handleFocus);
+
+    // 3. Native Android App Resume (e.g. switching back from ChatGPT app)
+    if (Capacitor.isNativePlatform()) {
+      import('@capacitor/app').then(({ App }) => {
+        if (!isMounted) return;
+        App.addListener('appStateChange', ({ isActive }) => {
+          if (isActive) {
+            checkSyncVersion();
+          }
+        }).then((listener) => {
+          appStateListener = listener;
+        });
+      }).catch(() => {});
+    }
+
+    // 4. Lightweight 30s fallback heartbeat while active
+    const fallbackInterval = setInterval(checkSyncVersion, 30000);
+
+    return () => {
+      isMounted = false;
+      if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
+      if (eventSource) eventSource.close();
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', handleFocus);
+      if (appStateListener && typeof appStateListener.remove === 'function') {
+        appStateListener.remove();
+      }
+      clearInterval(fallbackInterval);
+    };
+  }, [token, isServerAwake]);
 
   const loadAllData = async () => {
     try {
