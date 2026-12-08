@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { Key, Shield, Bell, Send, Copy, Check, Trash2, Sparkles, Terminal, ArrowUpCircle, Download, RefreshCw, ExternalLink } from 'lucide-react';
+import { Key, Shield, Bell, Send, Copy, Check, Trash2, Sparkles, Terminal, ArrowUpCircle, Download, RefreshCw } from 'lucide-react';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 
@@ -8,10 +8,10 @@ export default function SettingsPage() {
   const { user, setUser, settings, setSettings, logout } = useApp();
   const [userEmail, setUserEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  
+
   const [pushStatus, setPushStatus] = useState(null);
   const [reminderTime, setReminderTime] = useState(user?.push_subscription?.reminder_time || '21:00');
-  
+
   const [pwdStatus, setPwdStatus] = useState(null);
   const [adminStatus, setAdminStatus] = useState(null);
   const [testNotifStatus, setTestNotifStatus] = useState(null);
@@ -59,9 +59,9 @@ export default function SettingsPage() {
       const latestTag = data.tag_name || '';
       const cleanLatest = latestTag.replace(/^v/, '').trim();
       const cleanCurrent = installedVersion.replace(/^v/, '').trim();
-      
+
       const apkAsset = data.assets?.find(a => a.name?.endsWith('.apk'));
-      
+
       if (cleanLatest !== cleanCurrent) {
         setUpdateStatus({
           type: 'update-available',
@@ -77,7 +77,7 @@ export default function SettingsPage() {
         setUpdateStatus({
           type: 'up-to-date',
           tag: latestTag || `v${installedVersion}`,
-          message: `MyMoney is up to date (v${installedVersion})! You are running the latest version.`
+          message: `MyMoney is up to date (v${installedVersion}). You are running the latest version.`
         });
       }
     } catch (err) {
@@ -168,7 +168,7 @@ export default function SettingsPage() {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
-        setDeleteStatus({ type: 'success', message: 'Account permanently deleted. Logging out...' });
+        setDeleteStatus({ type: 'success', message: 'Account permanently deleted. Logging out…' });
         setTimeout(() => {
           logout();
           window.location.href = '/';
@@ -186,484 +186,504 @@ export default function SettingsPage() {
 
   const isAdmin = ['keerthivasan.220722@gmail.com', 'a.keerthivasan7676@gmail.com'].includes(user?.email?.trim().toLowerCase());
 
+  // Shared status-banner renderer — one concern, one visual pattern.
+  const StatusBanner = ({ status }) => {
+    if (!status) return null;
+    const tone =
+      status.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30'
+      : status.type === 'loading' ? 'bg-slate-50 text-slate-700 border-border-subtle dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700'
+      : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30';
+    return (
+      <div className={`px-3 py-2 rounded-lg text-xs border ${tone}`}>
+        {status.message}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      
-      {/* Left Column */}
-      <div className="space-y-6">
-        <div className="app-card space-y-6">
-          <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
-            CONFIGURATION SETTINGS
-          </h3>
 
-          <div className="space-y-4">
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">CURRENCY SYMBOL</label>
-              <select
-                value={settings.currency}
-                onChange={(e) => setSettings(prev => ({ ...prev, currency: e.target.value }))}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-white focus:outline-none"
-              >
-                <option value="₹">Indian Rupee (₹)</option>
-                <option value="$">US Dollar ($)</option>
-              </select>
-            </div>
+        {/* Left Column */}
+        <div className="space-y-6">
+          {/* Configuration */}
+          <section className="app-card">
+            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+              <h3 className="section-title">Configuration</h3>
+              <p className="section-description">Currency and time-zone preferences used across the app.</p>
+            </header>
 
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">DEFAULT TIME ZONE</label>
-              <select className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-white focus:outline-none">
-                <option>UTC (Universal Time)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Developer & MCP API Keys */}
-        <div className="app-card space-y-4 border border-indigo-100 dark:border-indigo-900/40">
-          <div className="flex items-center justify-between">
-            <div>
-              <h4 className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
-                <Terminal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> DEVELOPER & MCP API KEYS
-              </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5">
-                Authenticate Claude Desktop, Cursor, and custom scripts with your MCP key.
-              </p>
-            </div>
-            <span className="text-[9px] bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-bold px-2 py-0.5 rounded-full uppercase">
-              MCP Live
-            </span>
-          </div>
-
-          {newGeneratedKey && (
-            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-1.5">
-              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" /> New Key Generated (Copy now, shown once)
-              </span>
-              <div className="flex items-center justify-between bg-slate-900 text-slate-100 p-2 rounded-lg font-mono text-[11px]">
-                <span className="truncate pr-2">{newGeneratedKey}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(newGeneratedKey);
-                    setCopiedKey(true);
-                    setTimeout(() => setCopiedKey(false), 2000);
-                  }}
-                  className="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold flex items-center gap-1 shrink-0"
-                >
-                  {copiedKey ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                  <span>{copiedKey ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {apiKeyInfo?.is_active ? (
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="font-mono text-[11px] font-bold text-slate-800 dark:text-white">{apiKeyInfo.prefix}••••••••</span>
-                  <span className="ml-2 text-[10px] bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded-full font-bold">ACTIVE</span>
-                </div>
-                <button
-                  type="button"
-                  disabled={apiKeyLoading}
-                  onClick={handleRevokeKey}
-                  className="text-rose-500 hover:text-rose-700 text-[11px] font-bold flex items-center gap-1"
-                >
-                  <Trash2 className="w-3.5 h-3.5" /> Revoke
-                </button>
-              </div>
-              <div className="text-[10px] text-slate-400 space-y-0.5">
-                <p>Created: {new Date(apiKeyInfo.created_at).toLocaleDateString()}</p>
-                <p>Expires: {new Date(apiKeyInfo.expires_at).toLocaleDateString()} (1 year)</p>
-                {apiKeyInfo.last_used && <p>Last Used: {new Date(apiKeyInfo.last_used).toLocaleString()}</p>}
-              </div>
-            </div>
-          ) : (
-            <p className="text-[11px] text-slate-400 italic">No active API key. Generate one to connect MCP clients.</p>
-          )}
-
-          <button
-            type="button"
-            disabled={apiKeyLoading}
-            onClick={handleGenerateKey}
-            className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow transition disabled:opacity-50 flex items-center justify-center gap-1.5"
-          >
-            <Key className="w-3.5 h-3.5" /> {apiKeyInfo?.is_active ? 'Rotate / Re-generate API Key' : 'Generate New MCP API Key'}
-          </button>
-        </div>
-
-        <div className="app-card space-y-4">
-          <div>
-            <h4 className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
-              <Shield className="w-4 h-4 text-emerald-500" /> DAILY REMINDERS (AI PUSH)
-            </h4>
-            <p className="text-[10px] text-slate-500 mt-1">
-              Receive a personalized daily summary at night directly on your device.
-            </p>
-          </div>
-          
-          {pushStatus && (
-            <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
-              pushStatus.type === 'success' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200'
-            }`}>
-              <span>{pushStatus.message}</span>
-            </div>
-          )}
-
-          <div className="flex items-center gap-3">
-            <div className="flex-1">
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">REMINDER TIME</label>
-              <input 
-                type="time" 
-                value={reminderTime}
-                onChange={(e) => setReminderTime(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-white focus:outline-none"
-              />
-            </div>
-            <button
-              onClick={async () => {
-                setPushStatus({ type: 'loading', message: 'Requesting permissions...' });
-                try {
-                  const registration = await navigator.serviceWorker.register('/sw.js');
-                  const permission = await Notification.requestPermission();
-                  if (permission !== 'granted') {
-                    setPushStatus({ type: 'error', message: 'Notification permission denied.' });
-                    return;
-                  }
-                  const subscription = await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: 'BIMi_b_1NBMksseVvdVyJF6w0eRn9w157A3CyTo9_WlbwOrwm5LXnHwlQJJzq8C5K03m1Npi5c_VUZ_VQBzZNe0'
-                  });
-                  
-                  const payload = {
-                    endpoint: subscription.endpoint,
-                    keys: {
-                      p256dh: subscription.toJSON().keys.p256dh,
-                      auth: subscription.toJSON().keys.auth
-                    },
-                    reminder_time: reminderTime,
-                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'
-                  };
-                  
-                  const { API_BASE, fetchWithAuth } = await import('../api');
-                  const res = await fetchWithAuth(`${API_BASE}/push/subscribe`, {
-                    method: 'POST',
-                    body: JSON.stringify(payload)
-                  });
-                  if (res.ok) {
-                    setPushStatus({ type: 'success', message: 'Successfully saved daily AI reminders!' });
-                    const updatedUser = { ...user, push_subscription: payload };
-                    setUser(updatedUser);
-                    localStorage.setItem('mymoney_user', JSON.stringify(updatedUser));
-                  } else {
-                    setPushStatus({ type: 'error', message: 'Failed to save subscription to server.' });
-                  }
-                } catch (err) {
-                  console.error(err);
-                  setPushStatus({ type: 'error', message: 'Error: ' + err.message });
-                }
-              }}
-              className="flex-2 mt-5 py-2.5 px-4 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition"
-            >
-              {user?.push_subscription ? 'Update Reminders' : 'Enable Reminders'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Right Column */}
-      <div className="space-y-6">
-        <div className="app-card space-y-4">
-          <div>
-            <h4 className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
-              <Key className="w-4 h-4 text-emerald-500" /> CHANGE ACCOUNT PASSWORD
-            </h4>
-          </div>
-          {pwdStatus && (
-            <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${pwdStatus.type === 'success' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200'}`}>
-              <span>{pwdStatus.message}</span>
-            </div>
-          )}
-          <form onSubmit={async (e) => {
-            e.preventDefault();
-            setPwdStatus(null);
-            const old_pw = e.target.oldPassword.value;
-            const new_pw = e.target.newPassword.value;
-            if (!old_pw || !new_pw) return;
-            try {
-              const { API_BASE, fetchWithAuth } = await import('../api');
-              const res = await fetchWithAuth(`${API_BASE}/auth/change-password`, {
-                method: 'POST',
-                body: JSON.stringify({ old_password: old_pw, new_password: new_pw })
-              });
-              if (res.ok) {
-                setPwdStatus({ type: 'success', message: 'Password changed successfully!' });
-                e.target.reset();
-              } else {
-                setPwdStatus({ type: 'error', message: 'Failed to change password. Check your old password.' });
-              }
-            } catch (err) {
-              console.error(err);
-              setPwdStatus({ type: 'error', message: 'Network error occurred.' });
-            }
-          }} className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-4">
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">OLD PASSWORD</label>
-                <input type="password" name="oldPassword" required className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+                <label className="form-label">Currency symbol</label>
+                <select
+                  value={settings.currency}
+                  onChange={(e) => setSettings(prev => ({ ...prev, currency: e.target.value }))}
+                  className="form-input"
+                >
+                  <option value="₹">Indian Rupee (₹)</option>
+                  <option value="$">US Dollar ($)</option>
+                </select>
               </div>
+
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">NEW PASSWORD</label>
-                <input type="password" name="newPassword" required minLength={6} className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+                <label className="form-label">Default time zone</label>
+                <select className="form-input">
+                  <option>UTC (Universal Time)</option>
+                </select>
               </div>
             </div>
-            <button type="submit" className="w-full py-2.5 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs rounded-xl transition">
-              Update Password
-            </button>
-          </form>
-        </div>
+          </section>
 
-        {isAdmin && (
-          <>
-            {/* Admin Notification Tester Box */}
-            <div className="app-card space-y-4 border border-indigo-200/60 dark:border-indigo-900/50 bg-gradient-to-br from-indigo-50/30 to-purple-50/20 dark:from-indigo-950/20 dark:to-purple-950/10">
-              <div className="flex items-center justify-between">
+          {/* Developer & MCP API Keys */}
+          <section className="app-card">
+            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h4 className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                    <Bell className="w-4 h-4" /> ADMIN NOTIFICATION TESTER
-                  </h4>
-                  <p className="text-[10px] text-slate-500 mt-0.5">
-                    Click to test whether system notifications appear in your browser.
+                  <h3 className="section-title">
+                    <Terminal className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                    <span>Developer & MCP API keys</span>
+                  </h3>
+                  <p className="section-description">
+                    Authenticate Claude Desktop, Cursor, and custom scripts with your MCP key.
                   </p>
                 </div>
-                <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                  Admin Only
+                <span className="text-[10px] bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium px-2 py-0.5 rounded-md shrink-0">
+                  MCP live
                 </span>
               </div>
+            </header>
 
-              {testNotifStatus && (
-                <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
-                  testNotifStatus.type === 'success' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800' :
-                  testNotifStatus.type === 'loading' ? 'bg-indigo-50 text-indigo-600 border border-indigo-200 dark:bg-indigo-950/30 dark:border-indigo-800' :
-                  'bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-950/30 dark:border-rose-800'
-                }`}>
-                  <span>{testNotifStatus.message}</span>
+            <div className="space-y-4">
+              {newGeneratedKey && (
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-lg space-y-2">
+                  <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" /> New key generated — copy now, shown once.
+                  </span>
+                  <div className="flex items-center justify-between bg-slate-900 dark:bg-[#0b0c0e] text-slate-100 px-3 py-2 rounded-md font-mono text-[11px]">
+                    <span className="truncate pr-2">{newGeneratedKey}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(newGeneratedKey);
+                        setCopiedKey(true);
+                        setTimeout(() => setCopiedKey(false), 2000);
+                      }}
+                      className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-medium flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 transition-colors duration-150"
+                    >
+                      {copiedKey ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      <span>{copiedKey ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* 1. Instant Browser Notification */}
+              {apiKeyInfo?.is_active ? (
+                <div className="p-3 bg-slate-50 dark:bg-[#1a1b1f] rounded-lg border border-border-subtle dark:border-[#2a2c31] text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-medium text-slate-800 dark:text-slate-100 tabular-nums">{apiKeyInfo.prefix}••••••••</span>
+                      <span className="text-[10px] bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded-md font-medium">Active</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={apiKeyLoading}
+                      onClick={handleRevokeKey}
+                      className="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 text-[11px] font-medium flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 rounded transition-colors duration-150"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Revoke
+                    </button>
+                  </div>
+                  <div className="text-[11px] text-content-muted dark:text-slate-500 space-y-0.5 tabular-nums">
+                    <p>Created: {new Date(apiKeyInfo.created_at).toLocaleDateString()}</p>
+                    <p>Expires: {new Date(apiKeyInfo.expires_at).toLocaleDateString()} (1 year)</p>
+                    {apiKeyInfo.last_used && <p>Last used: {new Date(apiKeyInfo.last_used).toLocaleString()}</p>}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-content-muted dark:text-slate-500">No active API key. Generate one to connect MCP clients.</p>
+              )}
+
+              <button
+                type="button"
+                disabled={apiKeyLoading}
+                onClick={handleGenerateKey}
+                className="w-full py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white font-medium text-xs rounded-lg transition-colors duration-150 disabled:opacity-50 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+              >
+                <Key className="w-3.5 h-3.5" /> {apiKeyInfo?.is_active ? 'Rotate / re-generate API key' : 'Generate new MCP API key'}
+              </button>
+            </div>
+          </section>
+
+          {/* Daily reminders */}
+          <section className="app-card">
+            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+              <h3 className="section-title">
+                <Shield className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                <span>Daily reminders</span>
+              </h3>
+              <p className="section-description">
+                Receive a personalized daily summary at night directly on your device.
+              </p>
+            </header>
+
+            <div className="space-y-3">
+              <StatusBanner status={pushStatus} />
+
+              <div className="flex items-end gap-3">
+                <div className="flex-1">
+                  <label className="form-label">Reminder time</label>
+                  <input
+                    type="time"
+                    value={reminderTime}
+                    onChange={(e) => setReminderTime(e.target.value)}
+                    className="form-input tabular-nums"
+                  />
+                </div>
                 <button
-                  type="button"
-                  disabled={isTestingNotif}
                   onClick={async () => {
-                    setIsTestingNotif(true);
-                    setTestNotifStatus({ type: 'loading', message: 'Requesting permission & triggering alert...' });
+                    setPushStatus({ type: 'loading', message: 'Requesting permissions…' });
                     try {
-                      if (!('Notification' in window)) {
-                        setTestNotifStatus({ type: 'error', message: 'Notifications are not supported in this browser.' });
+                      const registration = await navigator.serviceWorker.register('/sw.js');
+                      const permission = await Notification.requestPermission();
+                      if (permission !== 'granted') {
+                        setPushStatus({ type: 'error', message: 'Notification permission denied.' });
                         return;
                       }
-
-                      let permission = Notification.permission;
-                      if (permission !== 'granted') {
-                        permission = await Notification.requestPermission();
-                      }
-
-                      if (permission !== 'granted') {
-                        setTestNotifStatus({ 
-                          type: 'error', 
-                          message: 'Permission denied. Click the lock/settings icon in your browser address bar to allow notifications.' 
-                        });
-                        return;
-                      }
-
-                      let shown = false;
-                      if ('serviceWorker' in navigator) {
-                        try {
-                          const reg = await navigator.serviceWorker.getRegistration();
-                          if (reg) {
-                            await reg.showNotification('MyMoney Admin Notification 🔔', {
-                              body: 'Browser notification is working! Time: ' + new Date().toLocaleTimeString(),
-                              icon: '/favicon.svg',
-                              badge: '/favicon.svg',
-                              vibrate: [200, 100, 200],
-                              data: { url: window.location.href }
-                            });
-                            shown = true;
-                          }
-                        } catch (e) {
-                          console.warn('Service worker showNotification fallback', e);
-                        }
-                      }
-
-                      if (!shown) {
-                        new Notification('MyMoney Admin Notification 🔔', {
-                          body: 'Browser notification is working! Time: ' + new Date().toLocaleTimeString(),
-                          icon: '/favicon.svg'
-                        });
-                      }
-
-                      setTestNotifStatus({ 
-                        type: 'success', 
-                        message: '🔔 Notification popped up! Check your desktop/browser alerts.' 
+                      const subscription = await registration.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: 'BIMi_b_1NBMksseVvdVyJF6w0eRn9w157A3CyTo9_WlbwOrwm5LXnHwlQJJzq8C5K03m1Npi5c_VUZ_VQBzZNe0'
                       });
-                    } catch (err) {
-                      console.error('Test notification error:', err);
-                      setTestNotifStatus({ type: 'error', message: 'Error: ' + err.message });
-                    } finally {
-                      setIsTestingNotif(false);
-                    }
-                  }}
-                  className="py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer disabled:opacity-50"
-                >
-                  <Bell className="w-4 h-4" /> Trigger Browser Alert
-                </button>
 
-                {/* 2. Server WebPush Test */}
-                <button
-                  type="button"
-                  disabled={isTestingNotif}
-                  onClick={async () => {
-                    setIsTestingNotif(true);
-                    setTestNotifStatus({ type: 'loading', message: 'Sending test push from Render server...' });
-                    try {
+                      const payload = {
+                        endpoint: subscription.endpoint,
+                        keys: {
+                          p256dh: subscription.toJSON().keys.p256dh,
+                          auth: subscription.toJSON().keys.auth
+                        },
+                        reminder_time: reminderTime,
+                        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'
+                      };
+
                       const { API_BASE, fetchWithAuth } = await import('../api');
-                      const res = await fetchWithAuth(`${API_BASE}/push/test`, { method: 'POST' });
-                      const data = await res.json().catch(() => ({}));
+                      const res = await fetchWithAuth(`${API_BASE}/push/subscribe`, {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                      });
                       if (res.ok) {
-                        setTestNotifStatus({ 
-                          type: 'success', 
-                          message: '🚀 ' + (data.message || 'Server WebPush dispatched successfully!') 
-                        });
+                        setPushStatus({ type: 'success', message: 'Daily AI reminders saved.' });
+                        const updatedUser = { ...user, push_subscription: payload };
+                        setUser(updatedUser);
+                        localStorage.setItem('mymoney_user', JSON.stringify(updatedUser));
                       } else {
-                        setTestNotifStatus({ 
-                          type: 'error', 
-                          message: data.detail || 'Failed to send server push. Click "Enable Reminders" first to register this browser.' 
-                        });
+                        setPushStatus({ type: 'error', message: 'Failed to save subscription to server.' });
                       }
                     } catch (err) {
-                      console.error('Server push test error:', err);
-                      setTestNotifStatus({ type: 'error', message: 'Server push error: ' + err.message });
-                    } finally {
-                      setIsTestingNotif(false);
+                      console.error(err);
+                      setPushStatus({ type: 'error', message: 'Error: ' + err.message });
                     }
                   }}
-                  className="py-2.5 px-3 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-100 font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer disabled:opacity-50"
+                  className="py-2 px-4 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-medium text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors duration-150 border border-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 whitespace-nowrap"
                 >
-                  <Send className="w-4 h-4 text-emerald-400" /> Test Server WebPush
+                  {user?.push_subscription ? 'Update reminders' : 'Enable reminders'}
                 </button>
-              </div>
-
-              <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800 text-[10px] text-slate-400">
-                <span>Permission status: <strong className="text-slate-600 dark:text-slate-300 font-mono">{typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'}</strong></span>
-                <span>WebPush Service: <strong className="text-emerald-500 font-mono">Ready</strong></span>
               </div>
             </div>
+          </section>
+        </div>
 
-            {/* Admin User Management */}
-            <div className="app-card space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="text-xs font-bold text-emerald-600 flex items-center gap-1.5">
-                    <Shield className="w-4 h-4" /> ADMIN USER MANAGEMENT
-                  </h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Set or override passwords for existing or new users.</p>
-                </div>
-                <a
-                  href="/sadmin"
-                  className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-[11px] rounded-lg shadow transition flex items-center gap-1"
-                >
-                  Open /sadmin Portal &rarr;
-                </a>
-              </div>
-              
-              {adminStatus && (
-                <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${adminStatus.type === 'success' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200'}`}>
-                  <span>{adminStatus.message}</span>
-                </div>
-              )}
+        {/* Right Column */}
+        <div className="space-y-6">
+          {/* Change password */}
+          <section className="app-card">
+            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+              <h3 className="section-title">
+                <Key className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                <span>Change account password</span>
+              </h3>
+              <p className="section-description">Rotate your sign-in password. You will stay signed in.</p>
+            </header>
+
+            <div className="space-y-3">
+              <StatusBanner status={pwdStatus} />
 
               <form onSubmit={async (e) => {
                 e.preventDefault();
-                setAdminStatus(null);
-                if (!userEmail || !newPassword) return;
+                setPwdStatus(null);
+                const old_pw = e.target.oldPassword.value;
+                const new_pw = e.target.newPassword.value;
+                if (!old_pw || !new_pw) return;
                 try {
                   const { API_BASE, fetchWithAuth } = await import('../api');
-                  const res = await fetchWithAuth(`${API_BASE}/auth/admin/set-password`, {
+                  const res = await fetchWithAuth(`${API_BASE}/auth/change-password`, {
                     method: 'POST',
-                    body: JSON.stringify({ email: userEmail, password: newPassword })
+                    body: JSON.stringify({ old_password: old_pw, new_password: new_pw })
                   });
                   if (res.ok) {
-                    setAdminStatus({ type: 'success', message: `Password overridden for ${userEmail}` });
-                    setUserEmail('');
-                    setNewPassword('');
+                    setPwdStatus({ type: 'success', message: 'Password changed successfully.' });
+                    e.target.reset();
                   } else {
-                    const data = await res.json();
-                    setAdminStatus({ type: 'error', message: `Error: ${data.detail || 'Failed to update'}` });
+                    setPwdStatus({ type: 'error', message: 'Failed to change password. Check your old password.' });
                   }
                 } catch (err) {
                   console.error(err);
-                  setAdminStatus({ type: 'error', message: 'Network error occurred.' });
+                  setPwdStatus({ type: 'error', message: 'Network error occurred.' });
                 }
               }} className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">USER EMAIL</label>
-                    <input
-                      type="email"
-                      placeholder="user@example.com"
-                      value={userEmail}
-                      onChange={(e) => setUserEmail(e.target.value)}
-                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs"
-                    />
+                    <label className="form-label">Old password</label>
+                    <input type="password" name="oldPassword" required className="form-input" />
                   </div>
-
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">SET PASSWORD</label>
-                    <input
-                      type="password"
-                      placeholder="New password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs"
-                    />
+                    <label className="form-label">New password</label>
+                    <input type="password" name="newPassword" required minLength={6} className="form-input" />
                   </div>
                 </div>
-
                 <button
                   type="submit"
-                  className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 transition"
+                  className="w-full py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white font-medium text-xs rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
                 >
-                  <Key className="w-4 h-4" /> Upsert Password
+                  Update password
                 </button>
               </form>
             </div>
-          </>
-        )}
+          </section>
+
+          {isAdmin && (
+            <>
+              {/* Admin notification tester */}
+              <section className="app-card">
+                <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="section-title">
+                        <Bell className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                        <span>Notification tester</span>
+                      </h3>
+                      <p className="section-description">
+                        Verify that system notifications appear in this browser.
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 shrink-0">
+                      Admin only
+                    </span>
+                  </div>
+                </header>
+
+                <div className="space-y-3">
+                  <StatusBanner status={testNotifStatus} />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {/* 1. Instant Browser Notification */}
+                    <button
+                      type="button"
+                      disabled={isTestingNotif}
+                      onClick={async () => {
+                        setIsTestingNotif(true);
+                        setTestNotifStatus({ type: 'loading', message: 'Requesting permission & triggering alert…' });
+                        try {
+                          if (!('Notification' in window)) {
+                            setTestNotifStatus({ type: 'error', message: 'Notifications are not supported in this browser.' });
+                            return;
+                          }
+
+                          let permission = Notification.permission;
+                          if (permission !== 'granted') {
+                            permission = await Notification.requestPermission();
+                          }
+
+                          if (permission !== 'granted') {
+                            setTestNotifStatus({
+                              type: 'error',
+                              message: 'Permission denied. Click the lock icon in your browser address bar to allow notifications.'
+                            });
+                            return;
+                          }
+
+                          let shown = false;
+                          if ('serviceWorker' in navigator) {
+                            try {
+                              const reg = await navigator.serviceWorker.getRegistration();
+                              if (reg) {
+                                await reg.showNotification('MyMoney admin notification', {
+                                  body: 'Browser notification is working. Time: ' + new Date().toLocaleTimeString(),
+                                  icon: '/favicon.svg',
+                                  badge: '/favicon.svg',
+                                  vibrate: [200, 100, 200],
+                                  data: { url: window.location.href }
+                                });
+                                shown = true;
+                              }
+                            } catch (e) {
+                              console.warn('Service worker showNotification fallback', e);
+                            }
+                          }
+
+                          if (!shown) {
+                            new Notification('MyMoney admin notification', {
+                              body: 'Browser notification is working. Time: ' + new Date().toLocaleTimeString(),
+                              icon: '/favicon.svg'
+                            });
+                          }
+
+                          setTestNotifStatus({
+                            type: 'success',
+                            message: 'Notification dispatched. Check your desktop / browser alerts.'
+                          });
+                        } catch (err) {
+                          console.error('Test notification error:', err);
+                          setTestNotifStatus({ type: 'error', message: 'Error: ' + err.message });
+                        } finally {
+                          setIsTestingNotif(false);
+                        }
+                      }}
+                      className="py-2 px-3 bg-white dark:bg-[#1a1b1f] border border-border-subtle dark:border-[#2a2c31] hover:border-slate-400 dark:hover:border-slate-600 text-slate-800 dark:text-slate-100 font-medium text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:opacity-50"
+                    >
+                      <Bell className="w-4 h-4" /> Trigger browser alert
+                    </button>
+
+                    {/* 2. Server WebPush Test */}
+                    <button
+                      type="button"
+                      disabled={isTestingNotif}
+                      onClick={async () => {
+                        setIsTestingNotif(true);
+                        setTestNotifStatus({ type: 'loading', message: 'Sending test push from server…' });
+                        try {
+                          const { API_BASE, fetchWithAuth } = await import('../api');
+                          const res = await fetchWithAuth(`${API_BASE}/push/test`, { method: 'POST' });
+                          const data = await res.json().catch(() => ({}));
+                          if (res.ok) {
+                            setTestNotifStatus({
+                              type: 'success',
+                              message: data.message || 'Server WebPush dispatched successfully.'
+                            });
+                          } else {
+                            setTestNotifStatus({
+                              type: 'error',
+                              message: data.detail || 'Failed to send server push. Click "Enable reminders" first to register this browser.'
+                            });
+                          }
+                        } catch (err) {
+                          console.error('Server push test error:', err);
+                          setTestNotifStatus({ type: 'error', message: 'Server push error: ' + err.message });
+                        } finally {
+                          setIsTestingNotif(false);
+                        }
+                      }}
+                      className="py-2 px-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white font-medium text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:opacity-50"
+                    >
+                      <Send className="w-4 h-4" /> Test server WebPush
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-3 border-t border-border-subtle dark:border-slate-800 text-[11px] text-content-muted dark:text-slate-500">
+                    <span>Permission: <strong className="text-slate-700 dark:text-slate-300 font-mono font-medium">{typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'}</strong></span>
+                    <span>WebPush: <strong className="text-emerald-600 dark:text-emerald-400 font-mono font-medium">Ready</strong></span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Admin User Management */}
+              <section className="app-card">
+                <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="section-title">
+                        <Shield className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                        <span>Admin user management</span>
+                      </h3>
+                      <p className="section-description">Set or override passwords for existing or new users.</p>
+                    </div>
+                    <a
+                      href="/sadmin"
+                      className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-[11px] rounded-md transition-colors duration-150 flex items-center gap-1 shrink-0"
+                    >
+                      Open /sadmin →
+                    </a>
+                  </div>
+                </header>
+
+                <div className="space-y-3">
+                  <StatusBanner status={adminStatus} />
+
+                  <form onSubmit={async (e) => {
+                    e.preventDefault();
+                    setAdminStatus(null);
+                    if (!userEmail || !newPassword) return;
+                    try {
+                      const { API_BASE, fetchWithAuth } = await import('../api');
+                      const res = await fetchWithAuth(`${API_BASE}/auth/admin/set-password`, {
+                        method: 'POST',
+                        body: JSON.stringify({ email: userEmail, password: newPassword })
+                      });
+                      if (res.ok) {
+                        setAdminStatus({ type: 'success', message: `Password overridden for ${userEmail}` });
+                        setUserEmail('');
+                        setNewPassword('');
+                      } else {
+                        const data = await res.json();
+                        setAdminStatus({ type: 'error', message: `Error: ${data.detail || 'Failed to update'}` });
+                      }
+                    } catch (err) {
+                      console.error(err);
+                      setAdminStatus({ type: 'error', message: 'Network error occurred.' });
+                    }
+                  }} className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="form-label">User email</label>
+                        <input
+                          type="email"
+                          placeholder="user@example.com"
+                          value={userEmail}
+                          onChange={(e) => setUserEmail(e.target.value)}
+                          className="form-input"
+                        />
+                      </div>
+                      <div>
+                        <label className="form-label">Set password</label>
+                        <input
+                          type="password"
+                          placeholder="New password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="form-input"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+                    >
+                      <Key className="w-4 h-4" /> Upsert password
+                    </button>
+                  </form>
+                </div>
+              </section>
+            </>
+          )}
+        </div>
       </div>
-    </div>
 
       {/* App Version & GitHub Releases Auto-Update */}
-      <div className="app-card border border-emerald-200 dark:border-emerald-800/40 bg-gradient-to-br from-emerald-500/5 via-transparent to-teal-500/5 rounded-2xl p-5 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="app-card">
+        <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-              <ArrowUpCircle className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
+              <ArrowUpCircle className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h4 className="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider">
-                  App Updates & Releases
-                </h4>
-                <span className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-extrabold px-2 py-0.5 rounded-full border border-emerald-500/20">
+                <h3 className="section-title">App updates & releases</h3>
+                <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-mono font-medium px-2 py-0.5 rounded-md tabular-nums">
                   v{installedVersion}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Connected to GitHub Releases (<span className="font-mono text-emerald-600 dark:text-emerald-400">Kv-Logics/MyMoney</span>). Auto-checks and downloads latest APK.
+              <p className="section-description">
+                Connected to GitHub Releases (<span className="font-mono text-slate-700 dark:text-slate-300">Kv-Logics/MyMoney</span>). Checks for the latest APK.
               </p>
             </div>
           </div>
@@ -671,32 +691,32 @@ export default function SettingsPage() {
             type="button"
             disabled={checkingUpdate}
             onClick={checkGitHubUpdates}
-            className="py-2.5 px-4 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="py-2 px-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white font-medium text-xs rounded-lg transition-colors duration-150 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:opacity-50 shrink-0"
           >
-            <RefreshCw className={`w-4 h-4 ${checkingUpdate ? 'animate-spin' : ''}`} />
-            <span>{checkingUpdate ? 'Checking Releases...' : 'Check for Updates'}</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+            <span>{checkingUpdate ? 'Checking…' : 'Check for updates'}</span>
           </button>
-        </div>
+        </header>
 
         {updateStatus && (
-          <div className={`p-4 rounded-xl text-xs space-y-2.5 ${
+          <div className={`p-3 rounded-lg text-xs space-y-2 border ${
             updateStatus.type === 'update-available'
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200'
+              ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-200'
               : updateStatus.type === 'up-to-date'
-              ? 'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400'
+              ? 'bg-slate-50 dark:bg-slate-800/60 border-border-subtle dark:border-slate-700 text-slate-700 dark:text-slate-300'
+              : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
           }`}>
-            <div className="flex items-center justify-between">
-              <span className="font-bold">
-                {updateStatus.type === 'update-available' && `🚀 New Version Available: ${updateStatus.tag}`}
-                {updateStatus.type === 'up-to-date' && `✓ ${updateStatus.message}`}
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-medium">
+                {updateStatus.type === 'update-available' && `New version available — ${updateStatus.tag}`}
+                {updateStatus.type === 'up-to-date' && updateStatus.message}
                 {updateStatus.type === 'error' && updateStatus.message}
               </span>
               {updateStatus.type === 'update-available' && (
                 <button
                   type="button"
                   onClick={() => handleDownloadApk(updateStatus.downloadUrl)}
-                  className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-xs rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer"
+                  className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-md transition-colors duration-150 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 shrink-0"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download APK {updateStatus.size ? `(${updateStatus.size})` : ''}</span>
@@ -710,26 +730,26 @@ export default function SettingsPage() {
             )}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Danger Zone: Delete Account */}
-      <div className="app-card border border-rose-300 dark:border-rose-900/60 bg-gradient-to-br from-rose-50/40 via-transparent to-red-50/20 dark:from-rose-950/20 dark:to-slate-900/40 rounded-2xl p-6 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="app-card border-rose-200 dark:border-rose-500/30">
+        <header className="pb-4 mb-4 border-b border-rose-200/60 dark:border-rose-500/20 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-600 dark:text-rose-400 shrink-0">
-              <Trash2 className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-lg bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400 shrink-0">
+              <Trash2 className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-xs font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2 uppercase tracking-wider">
-                Danger Zone — Delete Account
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
+              <h3 className="text-sm font-semibold text-rose-700 dark:text-rose-400 tracking-tight">
+                Danger zone — delete account
+              </h3>
+              <p className="section-description max-w-xl">
                 Permanently delete your account and all associated financial records (expenses, monthly budgets, savings goals, profit tracker entries, custom categories, and personal preferences). This action is immediate and cannot be undone.
               </p>
             </div>
           </div>
           {isAdmin ? (
-            <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 whitespace-nowrap">
+            <span className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400 border border-amber-500/20 whitespace-nowrap shrink-0">
               Admin accounts cannot be deleted
             </span>
           ) : !showDeleteConfirm ? (
@@ -739,63 +759,51 @@ export default function SettingsPage() {
                 setShowDeleteConfirm(true);
                 setDeleteStatus(null);
               }}
-              className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 shrink-0"
+              className="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs rounded-lg transition-colors duration-150 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 shrink-0"
             >
-              <Trash2 className="w-4 h-4" /> Delete My Account...
+              <Trash2 className="w-4 h-4" /> Delete my account…
             </button>
           ) : null}
-        </div>
+        </header>
 
         {!isAdmin && showDeleteConfirm && (
-          <div className="mt-4 pt-4 border-t border-rose-200 dark:border-rose-900/50 space-y-3">
-            {deleteStatus && (
-              <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
-                deleteStatus.type === 'success' 
-                  ? 'bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800' 
-                  : 'bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-950/40 dark:border-rose-800'
-              }`}>
-                <span>{deleteStatus.message}</span>
-              </div>
-            )}
+          <div className="space-y-3">
+            <StatusBanner status={deleteStatus} />
 
             <form onSubmit={handleDeleteAccount} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">
-                    ENTER YOUR PASSWORD TO CONFIRM
-                  </label>
+                  <label className="form-label">Enter your password to confirm</label>
                   <input
                     type="password"
                     required
                     placeholder="Your current password"
                     value={deletePassword}
                     onChange={(e) => setDeletePassword(e.target.value)}
-                    className="w-full bg-white dark:bg-slate-800 border border-rose-300 dark:border-rose-800/80 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    className="form-input focus:border-rose-500/60 focus-visible:ring-rose-500/30"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">
-                    TYPE <span className="text-rose-600 font-mono">DELETE</span> TO VERIFY
-                  </label>
+                  <label className="form-label">Type <span className="text-rose-600 dark:text-rose-400 font-mono font-medium">DELETE</span> to verify</label>
                   <input
                     type="text"
                     required
                     placeholder="DELETE"
                     value={deleteConfirmText}
                     onChange={(e) => setDeleteConfirmText(e.target.value)}
-                    className="w-full bg-white dark:bg-slate-800 border border-rose-300 dark:border-rose-800/80 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 font-mono"
+                    className="form-input font-mono focus:border-rose-500/60 focus-visible:ring-rose-500/30"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex items-center gap-3 pt-1">
                 <button
                   type="submit"
                   disabled={isDeletingAccount || !deletePassword || deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
-                  className="py-2.5 px-5 bg-rose-600 hover:bg-rose-700 active:scale-95 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-2"
+                  className="py-2 px-4 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-medium text-xs rounded-lg transition-colors duration-150 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
                 >
                   <Trash2 className="w-4 h-4" />
-                  <span>{isDeletingAccount ? 'Permanently Purging Data...' : 'Permanently Delete My Account'}</span>
+                  <span>{isDeletingAccount ? 'Permanently purging data…' : 'Permanently delete my account'}</span>
                 </button>
                 <button
                   type="button"
@@ -806,7 +814,7 @@ export default function SettingsPage() {
                     setDeleteConfirmText('');
                     setDeleteStatus(null);
                   }}
-                  className="py-2.5 px-4 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition"
+                  className="py-2 px-3 bg-white dark:bg-[#1a1b1f] border border-border-subtle dark:border-[#2a2c31] hover:border-slate-400 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300 font-medium text-xs rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
                 >
                   Cancel
                 </button>
@@ -814,7 +822,7 @@ export default function SettingsPage() {
             </form>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
