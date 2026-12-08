@@ -9,44 +9,64 @@
     @apply bg-slate-50 text-slate-800 font-sans antialiased min-h-screen selection:bg-emerald-500 selection:text-white transition-colors duration-200;
   }
 
+  /* Dark mode: Linear-style near-black with a neutral (not slate-blue) tint. */
   .dark body {
-    @apply bg-slate-950 text-slate-100;
+    background-color: #0b0c0e;
+    color: #e5e7eb;
   }
 }
 
 /* Original Clean Light Card Styling */
 .app-card {
-  @apply bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 md:p-6 transition-all duration-200;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px -8px rgba(15, 23, 42, 0.08);
+  @apply bg-white border border-slate-200/80 rounded-card p-4 sm:p-5 md:p-6 shadow-card transition-all duration-200;
 }
 
 .app-card:hover {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 28px -12px rgba(15, 23, 42, 0.14);
+  @apply shadow-card-hover;
 }
 
 .dark .app-card {
-  @apply bg-slate-900/90 border-slate-800;
+  background-color: #141518;
+  border-color: #23252b;
   box-shadow: none;
 }
 
 .dark .app-card:hover {
-  @apply border-slate-700;
+  border-color: #2e3038;
   box-shadow: none;
 }
 
-/* Stat card: subtle gradient sheen + top accent */
+/* Stat card: flat Linear-style surface */
 .stat-card {
   @apply relative overflow-hidden;
-  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 252, 0.6) 100%);
-}
-
-.dark .stat-card {
-  background-image: linear-gradient(160deg, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.4) 100%);
 }
 
 /* Soft icon chip gradients */
 .icon-chip {
   @apply flex items-center justify-center rounded-xl shrink-0;
+}
+
+/* Form primitives (used by Settings + other forms migrated later). Linear-style:
+   label above field, muted label color, flat field with subtle border, visible
+   emerald ring only on keyboard focus. */
+.form-label {
+  @apply block text-xs font-medium text-content-muted dark:text-slate-400 mb-1.5;
+}
+
+.form-input {
+  @apply w-full bg-white dark:bg-[#1a1b1f] border border-border-subtle dark:border-[#2a2c31] rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/60 focus-visible:ring-2 focus-visible:ring-emerald-500/30 transition-colors duration-150;
+}
+
+.form-input-sm {
+  @apply w-full bg-white dark:bg-[#1a1b1f] border border-border-subtle dark:border-[#2a2c31] rounded-lg px-3 py-1.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/60 focus-visible:ring-2 focus-visible:ring-emerald-500/30 transition-colors duration-150;
+}
+
+.section-title {
+  @apply text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2 tracking-tight;
+}
+
+.section-description {
+  @apply text-xs text-content-muted dark:text-slate-400 mt-1;
 }
 
 /* Glass Modal Dialog */
@@ -56,6 +76,32 @@
 
 .dark .glass-modal {
   @apply bg-slate-900/95 border-slate-800;
+}
+
+/* Kill Chrome/Edge yellow autofill fill on inputs — preserve our own bg + text color.
+   WebKit paints autofill via an internal background that CSS can't set directly;
+   an inset box-shadow the size of the field + -webkit-text-fill-color is the standard override. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: #1e293b; /* content.DEFAULT */
+  caret-color: #1e293b;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark textarea:-webkit-autofill,
+.dark select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #141518 inset;
+  box-shadow: 0 0 0 1000px #141518 inset;
+  -webkit-text-fill-color: #e5e7eb;
+  caret-color: #e5e7eb;
 }
 
 /* Custom Scrollbar */

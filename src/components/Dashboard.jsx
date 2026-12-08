@@ -214,7 +214,8 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
     categoryTotals[e.category] = (categoryTotals[e.category] || 0) + e.amount;
   });
 
-  const CHART_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+  // Chart tokens — keep in sync with tailwind.config.js `chart.1..8`
+  const CHART_COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#14b8a6', '#6366f1', '#ef4444'];
   const categoryBreakdown = Object.entries(categoryTotals)
     .sort((a, b) => b[1] - a[1])
     .map(([cat, amt], idx) => ({
@@ -303,21 +304,25 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
 
       {/* Admin Switcher Bar (if admin) */}
       {isAdmin && (
-        <div className="flex items-center justify-between bg-slate-900 border border-slate-800 text-white rounded-2xl p-3 px-4 shadow-sm">
-          <span className="text-xs font-bold text-slate-300">View Mode</span>
-          <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700">
+        <div className="flex items-center justify-between bg-white dark:bg-slate-900 border border-border-subtle dark:border-slate-800 rounded-card px-4 py-2.5">
+          <span className="text-xs font-medium text-content-muted dark:text-slate-400">View mode</span>
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-lg">
             <button
               onClick={() => setDashboardView('user')}
-              className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
-                dashboardView === 'user' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors duration-150 ${
+                dashboardView === 'user'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}
             >
               Personal
             </button>
             <button
               onClick={() => setDashboardView('admin')}
-              className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
-                dashboardView === 'admin' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors duration-150 ${
+                dashboardView === 'admin'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}
             >
               Admin
@@ -331,86 +336,90 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
           {/* Executive Stat Cards: Month, Week, Daywise, Budget Remaining */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {/* 1. Month Spending */}
-            <div className="app-card stat-card !p-3.5 sm:!p-5 flex flex-col justify-between">
-              <span className="absolute top-0 left-0 h-full w-1 bg-gradient-to-b from-emerald-400 to-emerald-600"></span>
+            <div className="app-card stat-card !p-4 sm:!p-5 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">MONTH SPEND</span>
-                <div className="icon-chip w-8 h-8 bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-sm shadow-emerald-500/30">
-                  <Calendar className="w-4 h-4" />
+                <span className="text-xs font-medium text-content-muted dark:text-slate-400">Month spend</span>
+                <div className="icon-chip w-7 h-7 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <Calendar className="w-3.5 h-3.5" />
                 </div>
               </div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-white mt-2 tracking-tight">
-                {settings.currency}{monthTotal.toLocaleString()}
-              </h3>
-              <p className="text-[10px] text-slate-400 mt-1 font-medium">
-                {new Date().toLocaleString('default', { month: 'short', year: 'numeric' })}
-              </p>
+              <div>
+                <h3 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
+                  {settings.currency}{monthTotal.toLocaleString()}
+                </h3>
+                <p className="text-xs text-content-muted dark:text-slate-500 mt-1">
+                  {new Date().toLocaleString('default', { month: 'short', year: 'numeric' })}
+                </p>
+              </div>
             </div>
 
             {/* 2. Week Spending */}
-            <div className="app-card stat-card !p-3.5 sm:!p-5 flex flex-col justify-between">
-              <span className="absolute top-0 left-0 h-full w-1 bg-gradient-to-b from-indigo-400 to-indigo-600"></span>
+            <div className="app-card stat-card !p-4 sm:!p-5 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">WEEK SPEND</span>
-                <div className="icon-chip w-8 h-8 bg-gradient-to-br from-indigo-400 to-indigo-600 text-white shadow-sm shadow-indigo-500/30">
-                  <TrendingUp className="w-4 h-4" />
+                <span className="text-xs font-medium text-content-muted dark:text-slate-400">Week spend</span>
+                <div className="icon-chip w-7 h-7 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                  <TrendingUp className="w-3.5 h-3.5" />
                 </div>
               </div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-white mt-2 tracking-tight">
-                {settings.currency}{currentWeekSpent.toLocaleString()}
-              </h3>
-              <p className="text-[10px] text-slate-400 mt-1 font-medium">
-                Current week
-              </p>
+              <div>
+                <h3 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
+                  {settings.currency}{currentWeekSpent.toLocaleString()}
+                </h3>
+                <p className="text-xs text-content-muted dark:text-slate-500 mt-1">
+                  Current week
+                </p>
+              </div>
             </div>
 
             {/* 3. Daywise (Today's Spending) */}
-            <div className="app-card stat-card !p-3.5 sm:!p-5 flex flex-col justify-between">
-              <span className="absolute top-0 left-0 h-full w-1 bg-gradient-to-b from-rose-400 to-rose-600"></span>
+            <div className="app-card stat-card !p-4 sm:!p-5 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">TODAY'S SPEND</span>
-                <div className="icon-chip w-8 h-8 bg-gradient-to-br from-rose-400 to-rose-600 text-white shadow-sm shadow-rose-500/30">
-                  <Info className="w-4 h-4" />
+                <span className="text-xs font-medium text-content-muted dark:text-slate-400">Today's spend</span>
+                <div className="icon-chip w-7 h-7 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                  <Info className="w-3.5 h-3.5" />
                 </div>
               </div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-white mt-2 tracking-tight">
-                {settings.currency}{todayTotal.toLocaleString()}
-              </h3>
-              <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Daywise Live
-              </p>
+              <div>
+                <h3 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
+                  {settings.currency}{todayTotal.toLocaleString()}
+                </h3>
+                <p className="text-xs text-content-muted dark:text-slate-500 mt-1 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  Live today
+                </p>
+              </div>
             </div>
 
             {/* 4. Budget Remaining / Monthly Rent */}
-            <div className="app-card stat-card !p-3.5 sm:!p-5 flex flex-col justify-between">
-              <span className={`absolute top-0 left-0 h-full w-1 bg-gradient-to-b ${overallBudget && isOverBudget ? 'from-rose-400 to-rose-600' : 'from-violet-400 to-violet-600'}`}></span>
+            <div className="app-card stat-card !p-4 sm:!p-5 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  {overallBudget ? 'BUDGET REMAINING' : 'MONTHLY RENT'}
+                <span className="text-xs font-medium text-content-muted dark:text-slate-400">
+                  {overallBudget ? 'Budget remaining' : 'Monthly rent'}
                 </span>
-                <div className={`icon-chip w-8 h-8 text-white shadow-sm ${overallBudget && isOverBudget ? 'bg-gradient-to-br from-rose-400 to-rose-600 shadow-rose-500/30' : 'bg-gradient-to-br from-violet-400 to-violet-600 shadow-violet-500/30'}`}>
-                  {overallBudget ? <Target className="w-4 h-4" /> : <Home className="w-4 h-4" />}
+                <div className={`icon-chip w-7 h-7 ${overallBudget && isOverBudget ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
+                  {overallBudget ? <Target className="w-3.5 h-3.5" /> : <Home className="w-3.5 h-3.5" />}
                 </div>
               </div>
-              <h3 className={`text-xl sm:text-2xl font-extrabold mt-2 tracking-tight ${overallBudget && isOverBudget ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-white'}`}>
-                {overallBudget
-                  ? (isOverBudget ? `-${settings.currency}${Math.abs(remainingBudget).toLocaleString()}` : `${settings.currency}${remainingBudget.toLocaleString()}`)
-                  : `${settings.currency}${rentTotal.toLocaleString()}`}
-              </h3>
-              {overallBudget ? (
-                <div className="mt-1.5">
-                  <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${isOverBudget ? 'bg-rose-500' : budgetUsedPct > 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                      style={{ width: `${Math.min(100, budgetUsedPct)}%` }}
-                    ></div>
+              <div>
+                <h3 className={`text-2xl font-semibold tracking-tight tabular-nums ${overallBudget && isOverBudget ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
+                  {overallBudget
+                    ? (isOverBudget ? `-${settings.currency}${Math.abs(remainingBudget).toLocaleString()}` : `${settings.currency}${remainingBudget.toLocaleString()}`)
+                    : `${settings.currency}${rentTotal.toLocaleString()}`}
+                </h3>
+                {overallBudget ? (
+                  <div className="mt-2">
+                    <div className="h-1 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ease-out ${isOverBudget ? 'bg-rose-500' : budgetUsedPct > 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                        style={{ width: `${Math.min(100, budgetUsedPct)}%` }}
+                      ></div>
+                    </div>
+                    <p className="text-xs text-content-muted dark:text-slate-500 mt-1.5 tabular-nums">{Math.round(budgetUsedPct)}% used</p>
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-1 font-medium">{Math.round(budgetUsedPct)}% used</p>
-                </div>
-              ) : (
-                <p className="text-[10px] text-slate-400 mt-1 font-medium">Fixed monthly rent</p>
-              )}
+                ) : (
+                  <p className="text-xs text-content-muted dark:text-slate-500 mt-1">Fixed monthly rent</p>
+                )}
+              </div>
             </div>
           </div>
 
@@ -419,17 +428,17 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
             {/* Category Breakdown Donut */}
             <div className="app-card">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                  <PieChart className="w-4 h-4 text-emerald-500" />
-                  <span>CATEGORY BREAKDOWN</span>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2 tracking-tight">
+                  <PieChart className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                  <span>Category breakdown</span>
                 </h3>
-                <span className="text-xs px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 font-bold rounded-lg border border-emerald-200 dark:border-emerald-800/60">
+                <span className="text-xs px-2 py-0.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium rounded-md tabular-nums">
                   {settings.currency}{breakdownTotal.toLocaleString()}
                 </span>
               </div>
 
               {/* Category Month Navigation Switcher */}
-              <div className="flex items-center justify-between mb-4 bg-slate-100 dark:bg-slate-800/60 px-3 py-1.5 rounded-xl">
+              <div className="flex items-center justify-between mb-4 border-y border-border-subtle dark:border-slate-800/80 py-1.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -437,13 +446,13 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                     setSelectedCategory(null);
                     setCatMonthOffset((prev) => prev - 1);
                   }}
-                  className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white transition rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"
+                  className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors duration-150 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
                   title="Previous month"
                   aria-label="Previous month"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                   {catMonthLabel}
                 </span>
                 <button
@@ -456,10 +465,10 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                     }
                   }}
                   disabled={catMonthOffset >= 0}
-                  className={`p-1 transition rounded-lg ${
+                  className={`p-1 transition-colors duration-150 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
                     catMonthOffset >= 0
-                      ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
-                      : 'text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer'
+                      ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                      : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                   }`}
                   title={catMonthOffset >= 0 ? 'Current month' : 'Next month'}
                   aria-label="Next month"
@@ -478,28 +487,28 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                     {hoveredCategory || selectedCategory ? (
                       <>
                         <span
-                          className="text-[10px] uppercase font-extrabold tracking-wider block transition-colors duration-200 truncate max-w-[100px]"
+                          className="text-[11px] font-medium block transition-colors duration-200 truncate max-w-[100px]"
                           style={{ color: (hoveredCategory || selectedCategory).color }}
                         >
                           {(hoveredCategory || selectedCategory).name}
                         </span>
-                        <span className="text-lg font-black text-slate-800 dark:text-white leading-tight">
+                        <span className="text-lg font-semibold text-slate-900 dark:text-white leading-tight tabular-nums">
                           {settings.currency}{(hoveredCategory || selectedCategory).amount.toLocaleString()}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400 mt-0.5">
+                        <span className="text-[11px] text-content-muted dark:text-slate-500 mt-0.5 tabular-nums">
                           {(hoveredCategory || selectedCategory).pct}% of total
                         </span>
                       </>
                     ) : (
                       <>
-                        <span className="text-[10px] uppercase font-semibold text-slate-400 tracking-wider block">
-                          TOTAL SPENT
+                        <span className="text-[11px] text-content-muted dark:text-slate-500 block">
+                          Total spent
                         </span>
-                        <span className="text-lg font-extrabold text-slate-800 dark:text-white leading-tight">
+                        <span className="text-lg font-semibold text-slate-900 dark:text-white leading-tight tabular-nums">
                           {settings.currency}{breakdownTotal.toLocaleString()}
                         </span>
-                        <span className="text-[10px] font-medium text-slate-400 mt-0.5">
-                          {categoryBreakdown.length} {categoryBreakdown.length === 1 ? 'Category' : 'Categories'}
+                        <span className="text-[11px] text-content-muted dark:text-slate-500 mt-0.5">
+                          {categoryBreakdown.length} {categoryBreakdown.length === 1 ? 'category' : 'categories'}
                         </span>
                       </>
                     )}
@@ -522,29 +531,29 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                           onMouseEnter={() => setHoveredCategory(c)}
                           onMouseLeave={() => setHoveredCategory(null)}
                           onClick={() => setSelectedCategory(selectedCategory?.name === c.name ? null : c)}
-                          className={`flex items-center justify-between text-xs p-1.5 rounded-xl transition-all cursor-pointer ${
+                          className={`flex items-center justify-between text-xs px-2 py-1.5 rounded-md transition-colors duration-150 cursor-pointer ${
                             isSelected
-                              ? 'bg-emerald-50 dark:bg-emerald-950/40 ring-2 ring-emerald-500 scale-[1.02] shadow-sm'
+                              ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                               : isHovered
-                              ? 'bg-slate-100 dark:bg-slate-800 scale-[1.02] shadow-sm'
+                              ? 'bg-slate-50 dark:bg-slate-800/60'
                               : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0 pr-2">
                             <div
-                              className="w-2.5 h-2.5 rounded-full shrink-0"
+                              className="w-2 h-2 rounded-full shrink-0"
                               style={{ backgroundColor: c.color }}
                             ></div>
-                            <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">
+                            <span className="font-medium text-slate-700 dark:text-slate-300 truncate">
                               {c.name}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0 text-right">
-                            <span className="font-extrabold text-slate-800 dark:text-white">
+                          <div className="flex items-center gap-1.5 shrink-0 text-right tabular-nums">
+                            <span className="font-medium text-slate-900 dark:text-white">
                               {settings.currency}{c.amount.toLocaleString()}
                             </span>
-                            <span className="text-[10px] font-bold text-slate-400">
-                              ({c.pct}%)
+                            <span className="text-[11px] text-content-muted dark:text-slate-500">
+                              {c.pct}%
                             </span>
                           </div>
                         </div>
@@ -559,29 +568,29 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
             {!selectedCategory ? (
               <div className="app-card">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-emerald-500" />
-                    <span>DAILY SPENDING TREND</span>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2 tracking-tight">
+                    <TrendingUp className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                    <span>Daily spending trend</span>
                   </h3>
-                  <span className="text-xs px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 font-bold rounded-lg border border-emerald-200 dark:border-emerald-800/60">
+                  <span className="text-xs px-2 py-0.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium rounded-md tabular-nums">
                     {settings.currency}{weekTotal.toLocaleString()}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between mb-4 bg-slate-100 dark:bg-slate-800/60 px-3 py-1.5 rounded-xl">
+                <div className="flex items-center justify-between mb-4 border-y border-border-subtle dark:border-slate-800/80 py-1.5">
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedDay(null);
                       setWeekOffset((prev) => prev - 1);
                     }}
-                    className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white transition rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"
+                    className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors duration-150 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
                     title="Previous week"
                     aria-label="Previous week"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                     {weekLabel}
                   </span>
                   <button
@@ -593,10 +602,10 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                       }
                     }}
                     disabled={weekOffset >= 0}
-                    className={`p-1 transition rounded-lg ${
+                    className={`p-1 transition-colors duration-150 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
                       weekOffset >= 0
-                        ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
-                        : 'text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer'
+                        ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                        : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                     }`}
                     title={weekOffset >= 0 ? 'Current week' : 'Next week'}
                     aria-label="Next week"
@@ -613,14 +622,14 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                     return (
                       <div key={item.dateStr} className="flex-1 h-full flex flex-col items-center justify-end gap-2 group cursor-pointer" onClick={() => setSelectedDay(isSelected ? null : item.dateStr)}>
                         <div
-                          className={`relative w-full rounded-lg transition-all flex items-end justify-center ${isSelected ? 'bg-gradient-to-t from-emerald-600 to-emerald-400 shadow-sm shadow-emerald-500/30' : 'bg-gradient-to-t from-indigo-300 to-indigo-200 dark:from-indigo-900/80 dark:to-indigo-800/60 group-hover:from-emerald-500 group-hover:to-emerald-400'}`}
+                          className={`relative w-full rounded-md transition-colors duration-150 flex items-end justify-center ${isSelected ? 'bg-emerald-500 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-800 group-hover:bg-emerald-400/70 dark:group-hover:bg-emerald-500/70'}`}
                           style={{ height: `${heightPct}%` }}
                         >
-                          <div className="absolute -top-8 bg-slate-900 dark:bg-slate-700 text-white text-[10px] font-bold px-2 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10 shadow-lg">
+                          <div className="absolute -top-8 bg-slate-900 dark:bg-slate-700 text-white text-[10px] font-medium px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10 shadow-md tabular-nums">
                             {settings.currency}{item.sum.toLocaleString()}
                           </div>
                         </div>
-                        <span className={`text-[10px] font-medium ${isSelected ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-400'}`}>{item.dayName}</span>
+                        <span className={`text-[11px] ${isSelected ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-content-muted dark:text-slate-500'}`}>{item.dayName}</span>
                       </div>
                     );
                   })}
@@ -650,23 +659,18 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                 )}
 
                 {/* Comparison Badges */}
-                <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-                  <div className="bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">MONTH AVG / DAY</span>
-                      <span className="font-extrabold text-slate-800 dark:text-white">
-                        {settings.currency}{Math.round(monthTotal / (new Date().getDate() || 1)).toLocaleString()}
-                      </span>
-                    </div>
+                <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-border-subtle dark:border-slate-800 text-xs">
+                  <div>
+                    <span className="text-[11px] text-content-muted dark:text-slate-500 block">Month avg / day</span>
+                    <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                      {settings.currency}{Math.round(monthTotal / (new Date().getDate() || 1)).toLocaleString()}
+                    </span>
                   </div>
-
-                  <div className="bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">HIGHEST DAY</span>
-                      <span className="font-extrabold text-slate-800 dark:text-white">
-                        {settings.currency}{maxDailyAmount.toLocaleString()}
-                      </span>
-                    </div>
+                  <div>
+                    <span className="text-[11px] text-content-muted dark:text-slate-500 block">Highest day</span>
+                    <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                      {settings.currency}{maxDailyAmount.toLocaleString()}
+                    </span>
                   </div>
                 </div>
               </div>
