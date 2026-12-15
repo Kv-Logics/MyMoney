@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { fetchWithAuth, API_BASE } from '../api';
 import { Gift, X, Check, Clock } from 'lucide-react';
 
 export default function PocketMoneyModal({ isOpen, onClose }) {
-  const { settings, fetchWithAuth, API_BASE, refreshPocketMoney, setBudgets } = useApp();
+  const { settings, refreshPocketMoney, setBudgets } = useApp();
   const todayStr = new Date().toISOString().split('T')[0];
 
   const [amount, setAmount] = useState('');
