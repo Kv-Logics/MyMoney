@@ -13,6 +13,12 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <title>MyMoney — Real-time Shared Family Expense Tracker</title>
+    <script>
+      // Apply the saved theme before first paint so dark mode never flashes light
+      try {
+        if (localStorage.getItem('mymoney_theme') === 'dark') document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
   </head>
   <body class="bg-slate-50 text-slate-800 font-sans antialiased">
     <div id="root"></div>

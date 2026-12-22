@@ -274,6 +274,13 @@ export function AppProvider({ children }) {
       return;
     }
 
+    // Guest data is local, so there is no server to wait for
+    if (storedToken === 'guest_token_demo') {
+      await loadAllDataInternal(storedToken);
+      setAppState('READY');
+      return;
+    }
+
     // Check if backend was verified awake recently (within 5 minutes, since Render spins down after 15m)
     const awakeTimestamp = parseInt(sessionStorage.getItem('backendAwakeTimestamp') || '0', 10);
     const isRecentlyAwake = Date.now() - awakeTimestamp < 5 * 60 * 1000;
