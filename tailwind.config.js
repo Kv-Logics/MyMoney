@@ -39,6 +39,14 @@ export default {
           hover:   '#059669',   // emerald-600
           soft:    '#ecfdf5',   // emerald-50
         },
+        // Neutral dark-mode surfaces (use with dark: variants)
+        night: {
+          DEFAULT: '#0b0c0e',  // page
+          raised:  '#141518',  // cards, bars
+          control: '#1a1b1f',  // inputs, hover
+          active:  '#2a2c31',  // selected, input borders
+          line:    '#23252b',  // dividers
+        },
         // Chart palette — replaces one-off hexes in Reports/Dashboard.
         chart: {
           1: '#10b981', // emerald
