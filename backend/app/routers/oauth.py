@@ -1,22 +1,21 @@
+import os
 import re
 import hashlib
 import base64
 import secrets
 from datetime import datetime, timedelta
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Form, Request, status
+from urllib.parse import urlencode
+from fastapi import APIRouter, HTTPException, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from bson import ObjectId
 import jwt
 
 from app.database import get_collection
-from app.auth import (
-    verify_password,
-    JWT_SECRET,
-    JWT_ALGORITHM,
-    create_access_token,
-    get_current_user
-)
+from app.auth import verify_password, JWT_SECRET, JWT_ALGORITHM
+from app.models import GoogleLogin
+from app.oauth_page import problem_page, sign_in_page
+from app.routers.auth import google_login
 
 router = APIRouter(tags=["OAuth 2.1 & Discovery"])
 
@@ -30,31 +29,34 @@ ALLOWED_RESOURCES = [
     "http://127.0.0.1:8000",
     "http://127.0.0.1:8000/mcp"
 ]
-ALLOWED_CLIENT_IDS = [
-    "https://chatgpt.com/oauth/client.json",
-    "chatgpt-client"
-]
-ALLOWED_REDIRECT_URIS = [
-    "https://chatgpt.com/connector_platform_oauth_redirect",
-    "https://oauth.pstmn.io/v1/callback"
-]
+# ChatGPT uses the fixed address, or one with its own ID per connector
+ALLOWED_REDIRECT_URIS = re.compile(
+    r"https://chatgpt\.com/(connector_platform_oauth_redirect|connector/oauth/[A-Za-z0-9_-]+)"
+    r"|https://oauth\.pstmn\.io/v1/callback"
+)
 
 def is_valid_resource(res: Optional[str]) -> bool:
     if not res:
         return True
     return res.rstrip("/") in ALLOWED_RESOURCES
 
-def verify_pkce(code_verifier: str, code_challenge: str, code_challenge_method: str = "S256") -> bool:
-    if not code_challenge:
-        return True
-    if code_challenge_method == "plain":
-        return code_verifier == code_challenge
-    elif code_challenge_method == "S256":
-        digest = hashlib.sha256(code_verifier.encode("utf-8")).digest()
-        calculated = base64.urlsafe_b64encode(digest).decode("utf-8").rstrip("=")
-        target = code_challenge.rstrip("=")
-        return calculated == target
-    return False
+def verify_pkce(code_verifier: str, code_challenge: str) -> bool:
+    digest = hashlib.sha256(code_verifier.encode("utf-8")).digest()
+    calculated = base64.urlsafe_b64encode(digest).decode("utf-8").rstrip("=")
+    return secrets.compare_digest(calculated.encode(), code_challenge.rstrip("=").encode())
+
+def redirect_back(redirect_uri: str, state: str, **result) -> str:
+    query = {**result, "iss": ISSUER}
+    if state:
+        query["state"] = state
+    return f"{redirect_uri}?{urlencode(query, safe=':/')}"
+
+def oauth_error(error: str, description: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=400,
+        content={"error": error, "error_description": description},
+        headers={"Cache-Control": "no-store"}
+    )
 
 # --- 1. RFC 9728 Protected Resource Metadata ---
 @router.get("/mcp/.well-known/oauth-protected-resource")
@@ -121,160 +123,91 @@ def get_jwks():
 
 DEFAULT_SCOPES = "profile:read expenses:read expenses:write budgets:read budgets:write savings:read profit:read profit:write"
 
+def check_authorize_request(params: dict):
+    """Returns a response when the request cannot go ahead, otherwise None."""
+    if not ALLOWED_REDIRECT_URIS.fullmatch(params["redirect_uri"]):
+        # Never redirect here: the address is not one we trust
+        return problem_page("This link did not come from ChatGPT. Open ChatGPT and connect MyMoney from its settings.")
+    problem = None
+    if not is_valid_resource(params["resource"]):
+        problem = ("invalid_target", "Invalid resource indicator")
+    elif not params["code_challenge"] or params["code_challenge_method"] != "S256":
+        problem = ("invalid_request", "PKCE with S256 is required")
+    if problem:
+        url = redirect_back(params["redirect_uri"], params["state"], error=problem[0], error_description=problem[1])
+        return RedirectResponse(url=url, status_code=302)
+    return None
+
+def show_sign_in(params: dict, **kwargs):
+    cancel_url = redirect_back(params["redirect_uri"], params["state"], error="access_denied")
+    return sign_in_page(params, cancel_url, **kwargs)
+
 # --- 3. OAuth 2.1 Consent Form (GET) ---
 @router.get("/oauth/authorize", response_class=HTMLResponse)
 def oauth_authorize_page(
-    response_type: str = "code",
-    client_id: Optional[str] = "https://chatgpt.com/oauth/client.json",
-    redirect_uri: str = "https://chatgpt.com/connector_platform_oauth_redirect",
-    scope: Optional[str] = DEFAULT_SCOPES,
-    state: Optional[str] = "",
-    code_challenge: Optional[str] = "",
-    code_challenge_method: Optional[str] = "S256",
-    resource: Optional[str] = RESOURCE_URI
+    client_id: str = "",
+    redirect_uri: str = "",
+    scope: str = DEFAULT_SCOPES,
+    state: str = "",
+    code_challenge: str = "",
+    code_challenge_method: str = "",
+    resource: str = RESOURCE_URI
 ):
-    # Validate resource if passed
-    if not is_valid_resource(resource):
-        err_sep = "&" if "?" in redirect_uri else "?"
-        error_url = f"{redirect_uri}{err_sep}error=invalid_target&error_description=Invalid+resource+indicator&iss={ISSUER}&state={state}"
-        return RedirectResponse(url=error_url, status_code=302)
-
-    html_content = f"""
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Authorize ChatGPT — MyMoney</title>
-        <style>
-            body {{
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-                background-color: #f8fafc;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                min-height: 100vh;
-                margin: 0;
-            }}
-            .card {{
-                background: white;
-                padding: 2.5rem;
-                border-radius: 1rem;
-                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-                width: 100%;
-                max-width: 400px;
-            }}
-            .logo {{
-                display: flex;
-                align-items: center;
-                gap: 0.75rem;
-                margin-bottom: 1.5rem;
-            }}
-            .logo-icon {{
-                background: #10b981;
-                color: white;
-                width: 40px;
-                height: 40px;
-                border-radius: 10px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-weight: bold;
-                font-size: 1.25rem;
-            }}
-            h2 {{ margin: 0 0 0.5rem 0; color: #0f172a; font-size: 1.5rem; }}
-            p {{ color: #64748b; font-size: 0.875rem; margin-bottom: 1.5rem; line-height: 1.4; }}
-            .form-group {{ margin-bottom: 1rem; }}
-            label {{ display: block; font-size: 0.875rem; font-weight: 500; color: #334155; margin-bottom: 0.375rem; }}
-            input {{
-                width: 100%;
-                padding: 0.75rem;
-                border: 1px solid #cbd5e1;
-                border-radius: 0.5rem;
-                box-sizing: border-box;
-                font-size: 0.95rem;
-            }}
-            input:focus {{ border-color: #10b981; outline: none; ring: 2px #10b981; }}
-            button {{
-                width: 100%;
-                background: #10b981;
-                color: white;
-                border: none;
-                padding: 0.85rem;
-                border-radius: 0.5rem;
-                font-size: 1rem;
-                font-weight: 600;
-                cursor: pointer;
-                margin-top: 1rem;
-                transition: background 0.2s;
-            }}
-            button:hover {{ background: #059669; }}
-            .footer-note {{ margin-top: 1.5rem; text-align: center; font-size: 0.75rem; color: #94a3b8; }}
-        </style>
-    </head>
-    <body>
-        <div class="card">
-            <div class="logo">
-                <div class="logo-icon">M</div>
-                <div style="font-weight: 700; font-size: 1.25rem; color: #0f172a;">MyMoney</div>
-            </div>
-            <h2>Connect ChatGPT</h2>
-            <p>Log in with your MyMoney account to grant ChatGPT access to manage expenses & budgets.</p>
-            <form action="/oauth/authorize" method="POST">
-                <input type="hidden" name="client_id" value="{client_id}">
-                <input type="hidden" name="redirect_uri" value="{redirect_uri}">
-                <input type="hidden" name="state" value="{state}">
-                <input type="hidden" name="scope" value="{scope}">
-                <input type="hidden" name="code_challenge" value="{code_challenge}">
-                <input type="hidden" name="code_challenge_method" value="{code_challenge_method}">
-                <input type="hidden" name="resource" value="{resource}">
-                <div class="form-group">
-                    <label>Email Address</label>
-                    <input type="email" name="email" required placeholder="user@example.com">
-                </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" name="password" required placeholder="••••••••">
-                </div>
-                <button type="submit">Authorize Connection</button>
-            </form>
-            <div class="footer-note">RFC 9728 & OAuth 2.1 Protected • S256 PKCE Enabled</div>
-        </div>
-    </body>
-    </html>
-    """
-    return HTMLResponse(content=html_content)
+    params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "scope": scope,
+        "state": state,
+        "code_challenge": code_challenge,
+        "code_challenge_method": code_challenge_method,
+        "resource": resource
+    }
+    return check_authorize_request(params) or show_sign_in(params)
 
 # --- 4. OAuth 2.1 Authorization Code Issuance (POST) ---
 @router.post("/oauth/authorize")
 def handle_oauth_authorize(
-    email: str = Form(...),
-    password: str = Form(...),
-    client_id: str = Form("https://chatgpt.com/oauth/client.json"),
-    redirect_uri: str = Form("https://chatgpt.com/connector_platform_oauth_redirect"),
+    email: str = Form(""),
+    password: str = Form(""),
+    credential: str = Form(""),
+    client_id: str = Form(""),
+    redirect_uri: str = Form(""),
     state: str = Form(""),
     scope: str = Form(DEFAULT_SCOPES),
     code_challenge: str = Form(""),
-    code_challenge_method: str = Form("S256"),
+    code_challenge_method: str = Form(""),
     resource: str = Form(RESOURCE_URI)
 ):
-    sep = "&" if "?" in redirect_uri else "?"
-    
-    # Validate resource
-    if not is_valid_resource(resource):
-        error_url = f"{redirect_uri}{sep}error=invalid_target&error_description=Invalid+resource+indicator&iss={ISSUER}&state={state}"
-        return RedirectResponse(url=error_url, status_code=302)
+    params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "scope": scope,
+        "state": state,
+        "code_challenge": code_challenge,
+        "code_challenge_method": code_challenge_method,
+        "resource": resource
+    }
+    blocked = check_authorize_request(params)
+    if blocked:
+        return blocked
 
     users_col = get_collection("users")
-    clean_email = email.strip().lower()
-    user = users_col.find_one({"email": {"$regex": f"^{re.escape(clean_email)}$", "$options": "i"}})
-    if not user or not verify_password(password, user.get("password", "")):
-        error_url = f"{redirect_uri}{sep}error=access_denied&error_description=Invalid+credentials&iss={ISSUER}&state={state}"
-        return RedirectResponse(url=error_url, status_code=302)
+    if credential:
+        try:
+            session = google_login(GoogleLogin(credential=credential))
+        except HTTPException as exc:
+            return show_sign_in(params, error=exc.detail, status_code=exc.status_code)
+        user = users_col.find_one({"_id": ObjectId(session["user"]["id"])})
+    else:
+        clean_email = email.strip().lower()
+        user = users_col.find_one({"email": {"$regex": f"^{re.escape(clean_email)}$", "$options": "i"}})
+        if not user or not verify_password(password, user.get("password", "")):
+            # Same words whether or not the account exists
+            hint = " If you joined with Google, use the Google button." if os.getenv("GOOGLE_CLIENT_ID", "").strip() else ""
+            return show_sign_in(params, error=f"Wrong email or password.{hint}", email=clean_email, status_code=401)
 
     auth_code = f"mcpc_{secrets.token_hex(20)}"
-    auth_codes_col = get_collection("auth_codes")
-    auth_codes_col.insert_one({
+    get_collection("auth_codes").insert_one({
         "auth_code": auth_code,
         "user_id": str(user["_id"]),
         "user_email": user["email"],
@@ -283,14 +216,10 @@ def handle_oauth_authorize(
         "scope": scope,
         "resource": resource or RESOURCE_URI,
         "code_challenge": code_challenge,
-        "code_challenge_method": code_challenge_method,
         "created_at": datetime.utcnow(),
         "expires_at": datetime.utcnow() + timedelta(minutes=10)
     })
-
-    # ALWAYS include iss=https://mymoney-jd0n.onrender.com in the redirect response
-    target_url = f"{redirect_uri}{sep}code={auth_code}&state={state}&iss={ISSUER}"
-    return RedirectResponse(url=target_url, status_code=302)
+    return RedirectResponse(url=redirect_back(redirect_uri, state, code=auth_code), status_code=302)
 
 # --- 5. OAuth 2.1 Token Exchange (POST /oauth/token) ---
 @router.post("/oauth/token")
@@ -306,64 +235,44 @@ async def oauth_token_endpoint(request: Request):
 
     users_col = get_collection("users")
     scope = DEFAULT_SCOPES
-    user = None
 
     if grant_type == "refresh_token":
-        refresh_token = body.get("refresh_token")
-        if not refresh_token:
-            raise HTTPException(status_code=400, detail="Missing refresh token")
         try:
-            payload = jwt.decode(refresh_token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-            if payload.get("token_type") != "mcp_refresh_token":
-                raise HTTPException(status_code=400, detail="Invalid token type")
-            user_id_str = payload.get("sub")
-            user = users_col.find_one({"_id": ObjectId(user_id_str)})
-            if not user:
-                raise HTTPException(status_code=400, detail="User not found")
-            scope = payload.get("scope", scope)
-        except Exception:
-            raise HTTPException(status_code=400, detail="Invalid or expired refresh token")
+            payload = jwt.decode(
+                body.get("refresh_token") or "", JWT_SECRET, algorithms=[JWT_ALGORITHM], audience=RESOURCE_URI, issuer=ISSUER
+            )
+        except jwt.PyJWTError:
+            return oauth_error("invalid_grant", "Invalid or expired refresh token")
+        if payload.get("token_type") != "mcp_refresh_token":
+            return oauth_error("invalid_grant", "Invalid token type")
+        user_id = payload.get("sub")
+        scope = payload.get("scope", scope)
 
     elif grant_type == "authorization_code":
-        code = body.get("code")
-        code_verifier = body.get("code_verifier", "")
-        resource_req = body.get("resource")
-
-        if not code:
-            raise HTTPException(status_code=400, detail="Missing authorization code")
-
         auth_codes_col = get_collection("auth_codes")
-        record = auth_codes_col.find_one({"auth_code": code})
-        if not record:
-            raise HTTPException(status_code=400, detail="Invalid or expired authorization code")
-
-        if record.get("expires_at") and record["expires_at"] < datetime.utcnow():
-            auth_codes_col.delete_one({"_id": record["_id"]})
-            raise HTTPException(status_code=400, detail="Authorization code expired")
-
-        # Validate resource indicator if present
-        if not is_valid_resource(resource_req):
-            raise HTTPException(status_code=400, detail="Resource parameter mismatch")
-
-        # Validate PKCE S256
-        stored_challenge = record.get("code_challenge", "")
-        challenge_method = record.get("code_challenge_method", "S256")
-        if stored_challenge and code_verifier:
-            if not verify_pkce(code_verifier, stored_challenge, challenge_method):
-                raise HTTPException(status_code=400, detail="PKCE verifier verification failed")
-
-        # Invalidate authorization code once used
-        auth_codes_col.delete_one({"_id": record["_id"]})
-
-        user = users_col.find_one({"_id": ObjectId(record["user_id"])})
-        if not user:
-            raise HTTPException(status_code=400, detail="User not found")
-
+        record = auth_codes_col.find_one({"auth_code": str(body.get("code") or "")})
+        # Each code works once, even if two requests arrive together
+        if not record or auth_codes_col.delete_one({"_id": record["_id"]}).deleted_count == 0:
+            return oauth_error("invalid_grant", "Invalid or expired authorization code")
+        if record["expires_at"] < datetime.utcnow():
+            return oauth_error("invalid_grant", "Authorization code expired")
+        if not is_valid_resource(body.get("resource")):
+            return oauth_error("invalid_target", "Resource parameter mismatch")
+        for field in ("client_id", "redirect_uri"):
+            if body.get(field) and body[field] != record.get(field):
+                return oauth_error("invalid_grant", f"{field} does not match the sign-in request")
+        if not verify_pkce(str(body.get("code_verifier") or ""), record.get("code_challenge") or ""):
+            return oauth_error("invalid_grant", "PKCE verification failed")
+        user_id = record["user_id"]
         scope = record.get("scope", scope)
-        
+
     else:
-        raise HTTPException(status_code=400, detail="Unsupported grant_type")
-    
+        return oauth_error("unsupported_grant_type", "Unsupported grant_type")
+
+    user = users_col.find_one({"_id": ObjectId(user_id)})
+    if not user:
+        return oauth_error("invalid_grant", "User not found")
+
     # Issue audience-bound OAuth Access Token with sub, iss, aud, exp, scope claims
     now = datetime.utcnow()
     access_expires_delta = timedelta(days=30)
