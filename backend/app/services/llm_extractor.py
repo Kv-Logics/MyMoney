@@ -1,11 +1,15 @@
 import os
 import json
 import logging
-from datetime import datetime
+from datetime import date
 import google.generativeai as genai
+
+from app.services import basic_parser
 
 # Setup logger
 logger = logging.getLogger(__name__)
+
+GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.8-flash']
 
 def init_gemini(custom_key: str = None):
     api_key = custom_key or os.environ.get("GEMINI_API_KEY")
@@ -31,7 +35,7 @@ async def call_gemini_vision(image_bytes: bytes, prompt: str, custom_key: str = 
         }
     ]
 
-    for model_name in ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.8-flash']:
+    for model_name in GEMINI_MODELS:
         try:
             model = genai.GenerativeModel(model_name)
             response = model.generate_content([prompt, image_parts[0]])
@@ -57,7 +61,8 @@ async def process_voice_narration(
     categories: list = None,
     payment_methods: list = None,
     currency: str = "₹",
-    custom_gemini_key: str = None
+    custom_gemini_key: str = None,
+    today: date = None
 ) -> dict:
     """
     Processes natural spoken voice narration or text chat messages from user.
@@ -72,7 +77,7 @@ async def process_voice_narration(
             clean_cats.append(c.strip())
         elif isinstance(c, dict) and c.get("name"):
             clean_cats.append(c["name"].strip())
-    categories = clean_cats if clean_cats else ["Food", "Grocery", "Fuel", "Shopping", "Entertainment", "Transport", "Rent", "Medical", "Utilities", "Travel", "Other"]
+    categories = clean_cats if clean_cats else ["Food", "Grocery", "Fuel", "Shopping", "Entertainment", "Rent", "Medical", "Electricity", "Travel", "Miscellaneous"]
 
     clean_pms = []
     for p in (payment_methods or []):
@@ -82,7 +87,8 @@ async def process_voice_narration(
             clean_pms.append(p["name"].strip())
     payment_methods = clean_pms if clean_pms else ["Cash", "UPI", "Credit Card", "Debit Card", "Bank Transfer", "Wallet"]
 
-    today_str = datetime.now().strftime("%Y-%m-%d")
+    today = today or date.today()
+    today_str = today.isoformat()
 
     # Format previous conversation turns if provided
     formatted_chat = ""
@@ -96,11 +102,11 @@ async def process_voice_narration(
             content = msg.get("content") or msg.get("text") or ""
             formatted_chat += f"{role}: {content}\n"
 
-    # Try Gemini API if key is available in env or passed explicitly
-    api_key = custom_gemini_key or os.environ.get("GEMINI_API_KEY")
+    # Callers decide which key this user may use, so never fall back to the server key here
+    api_key = custom_gemini_key
     if api_key:
         import asyncio
-        for model_name in ['gemini-2.0-flash', 'gemini-1.5-flash']:
+        for model_name in GEMINI_MODELS:
             try:
                 genai.configure(api_key=api_key)
                 model = genai.GenerativeModel(model_name)
@@ -168,7 +174,7 @@ INSTRUCTIONS:
 """
                 response = await asyncio.wait_for(
                     asyncio.to_thread(model.generate_content, prompt),
-                    timeout=5.0
+                    timeout=12.0
                 )
                 text = response.text.strip()
 
@@ -180,111 +186,10 @@ INSTRUCTIONS:
                 result = json.loads(text)
                 if isinstance(result, dict) and "extracted_expenses" in result:
                     return result
+            except asyncio.TimeoutError:
+                logger.warning(f"Model {model_name} timed out. Using the basic parser.")
+                break
             except Exception as e:
                 logger.warning(f"Model {model_name} failed: {e}. Trying next or fallback.")
 
-    # Smart Rule-Based NLP Fallback if Gemini API is offline or unconfigured
-    import re
-    import copy
-    working_drafts = [copy.deepcopy(d) for d in existing_drafts] if existing_drafts else []
-    new_extracted = []
-    
-    # Split narration by clause conjunctions like 'and', 'then', commas, or periods
-    sentences = re.split(r'[,.\n]|(?:\band\b|\bthen\b|\balso\b)', narration, flags=re.IGNORECASE)
-    
-    for clause in sentences:
-        clause = clause.strip()
-        if not clause:
-            continue
-            
-        # Find amounts (numbers with optional currency symbols)
-        amounts = re.findall(r'(?:rs\.?|₹|\$|eur|inr)?\s*(\d+(?:\.\d{1,2})?)', clause, re.IGNORECASE)
-        if not amounts:
-            continue
-            
-        amount_val = float(amounts[0])
-        clause_lower = clause.lower()
-
-        # Check if user is asking to modify an existing draft
-        if working_drafts and any(w in clause_lower for w in ["change", "make it", "actually", "correct", "update", "instead"]):
-            working_drafts[-1]["amount"] = amount_val
-            if any(w in clause_lower for w in ["cash", "upi", "card"]):
-                if "upi" in clause_lower:
-                    working_drafts[-1]["payment_method"] = "UPI"
-                elif "cash" in clause_lower:
-                    working_drafts[-1]["payment_method"] = "Cash"
-            continue
-        
-        # Detect category
-        matched_cat = "Other"
-        if any(w in clause_lower for w in ["dosa", "idli", "vada", "biryani", "meals", "coffee", "tea", "roti", "paratha", "paneer", "pizza", "burger", "sandwich", "thali", "curry", "rice", "eat", "ate", "food", "lunch", "dinner", "breakfast", "restaurant", "hotel", "snack", "swiggy", "zomato"]):
-            matched_cat = "Food" if "Food" in categories else categories[0]
-        elif any(w in clause_lower for w in ["grocery", "supermarket", "mart", "vegetable", "milk", "biscuit", "reliance", "smart", "dmart", "provisions"]):
-            matched_cat = "Grocery" if "Grocery" in categories else categories[0]
-        elif any(w in clause_lower for w in ["fuel", "petrol", "diesel", "gas", "bunk"]):
-            matched_cat = "Fuel" if "Fuel" in categories else categories[0]
-        elif any(w in clause_lower for w in ["auto", "cab", "uber", "ola", "bus", "train", "flight", "taxi", "travel", "ticket"]):
-            matched_cat = "Transport" if "Transport" in categories else categories[0]
-        elif any(w in clause_lower for w in ["shopping", "dress", "clothes", "shirt", "pant", "amazon", "flipkart", "myntra"]):
-            matched_cat = "Shopping" if "Shopping" in categories else categories[0]
-            
-        # Detect payment method
-        matched_pm = "Cash"
-        if any(w in clause_lower for w in ["upi", "gpay", "phonepe", "paytm", "scan", "online"]):
-            matched_pm = "UPI" if "UPI" in payment_methods else payment_methods[0]
-        elif any(w in clause_lower for w in ["card", "credit", "debit"]):
-            matched_pm = "Credit Card" if "Credit Card" in payment_methods else payment_methods[0]
-            
-        # Detect time / meal duration
-        matched_time = ""
-        matched_desc = f"Extracted from voice input: '{clause}'"
-        if any(w in clause_lower for w in ["in the morning", "this morning", "morning", "breakfast"]):
-            matched_time = "09:00"
-            matched_desc = "Morning meal / expense"
-        elif any(w in clause_lower for w in ["in the afternoon", "afternoon", "lunch", "midday"]):
-            matched_time = "13:00"
-            matched_desc = "Afternoon lunch"
-        elif any(w in clause_lower for w in ["in the evening", "evening", "snacks", "tea time", "chai time"]):
-            matched_time = "17:30"
-            matched_desc = "Evening snack"
-        elif any(w in clause_lower for w in ["at night", "in the night", "tonight", "last night", "dinner", "supper"]):
-            matched_time = "20:30"
-            matched_desc = "Night dinner"
-
-        # Extract title cleanly
-        clean_title = re.sub(r'(?:rs\.?|₹|\$|eur|inr)?\s*\d+(?:\.\d{1,2})?', '', clause, flags=re.IGNORECASE).strip()
-        prev_t = ""
-        while prev_t != clean_title:
-            prev_t = clean_title
-            clean_title = re.sub(r'^(?:i|we|my|have|spent|paid|for|ate|had|bought|bought at|gave|transferred|on|at|got)\s+', '', clean_title, flags=re.IGNORECASE).strip()
-            clean_title = re.sub(r'\s+(?:using|by|via|through|with|cash|upi|card)\b.*$', '', clean_title, flags=re.IGNORECASE).strip()
-            clean_title = re.sub(r'\s+(?:in the morning|in the night|at night|in the afternoon|in the evening|today|yesterday|online smart|smart)\b.*$', '', clean_title, flags=re.IGNORECASE).strip()
-            
-        if not clean_title or len(clean_title) < 2:
-            clean_title = f"{matched_cat} Expense"
-        clean_title = clean_title.title()
-
-        new_extracted.append({
-            "title": clean_title,
-            "amount": amount_val,
-            "category": matched_cat,
-            "payment_method": matched_pm,
-            "date": today_str,
-            "time": matched_time,
-            "location": "",
-            "description": matched_desc
-        })
-
-    final_drafts = working_drafts + new_extracted
-    if not final_drafts and existing_drafts:
-        final_drafts = existing_drafts
-
-    reply = f"I've processed your narration and updated your draft expenses ({len(final_drafts)} item(s)). Please review and confirm below!" if final_drafts else "I couldn't detect clear expense amounts in your narration. Could you try saying something like 'I spent 200 on lunch using UPI'?"
-
-    return {
-        "reply_message": reply,
-        "extracted_expenses": final_drafts,
-        "confidence": 0.88,
-        "requires_clarification": len(final_drafts) == 0
-    }
-
+    return basic_parser.parse(narration, existing_drafts, categories, payment_methods, today)

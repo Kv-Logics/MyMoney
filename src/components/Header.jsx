@@ -15,7 +15,7 @@ export default function Header({ onOpenExpenseModal, onOpenQuickActions, onOpenM
 
   const titleMap = {
     dashboard: 'Dashboard',
-    'ai-agent': 'Agentic MyMoney (AI Mode)',
+    'ai-agent': 'AI Mode',
     expenses: 'Expenses',
     budgets: 'Budgets & Savings',
     profit: 'Daily Profit Tracker',

@@ -1,426 +1,340 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { API_BASE, fetchWithAuth } from '../api';
-import { Bot, Mic, MicOff, Send, RefreshCw, Key, Sparkles, Check, Trash2, CheckCircle2 } from 'lucide-react';
+import { localDateStr, shortDate } from '../pocketMoney';
+import { Mic, Square, ArrowUp, RotateCcw, Settings2, Trash2, Check } from 'lucide-react';
+import CategoryIcon from './CategoryIcon';
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const KEY_GUIDE_URL = 'https://github.com/Kv-Logics/MyMoney/blob/main/docs/05-GEMINI-API-KEY-SETUP-GUIDE.md';
+const EXAMPLES = ['Morning milk 40 and dosa 60', 'Petrol 500 by UPI', 'Yesterday biryani 350 cash'];
+const MIC_ERRORS = {
+  'not-allowed': 'Microphone is blocked. Allow it in your browser settings, or type instead.',
+  'no-speech': 'I did not hear anything. Tap the mic and try again.',
+  network: 'Voice needs an internet connection. You can type instead.'
+};
 
 export default function VoiceAgentPage() {
-  const { loadAllData } = useApp();
-  const [apiKey, setApiKey] = useState(localStorage.getItem('mymoney_gemini_key') || '');
+  const { categories, paymentMethods, settings, setExpenses } = useApp();
+  const [savedKey, setSavedKey] = useState(localStorage.getItem('mymoney_gemini_key') || '');
+  const [keyInput, setKeyInput] = useState(savedKey);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
-  const [promptInput, setPromptInput] = useState('');
-  const [chatMessages, setChatMessages] = useState([
-    {
-      sender: 'agent',
-      text: "Hi! I am your Voice AI Agent. Speak naturally or type instructions (e.g. 'I ate dosa in the morning for 150 online, and biryani at night for 350 cash'). You can correct me anytime (e.g. 'change amount to 400')!",
-      time: '12:31 PM'
-    }
-  ]);
-  const [extractedDrafts, setExtractedDrafts] = useState([]);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState([]);
+  const [drafts, setDrafts] = useState([]);
+  const [busy, setBusy] = useState(null); // null | 'reading' | 'saving'
+  const [error, setError] = useState('');
   const recognitionRef = useRef(null);
+  const endRef = useRef(null);
 
-  // Initialize and handle speech recognition
+  useEffect(() => () => recognitionRef.current?.abort(), []);
+
   useEffect(() => {
-    return () => {
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.stop();
-        } catch (e) {}
-      }
-    };
-  }, []);
+    if (messages.length > 0) endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [messages, drafts.length, busy]);
 
-  const startListening = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      alert("Speech recognition is not supported in this browser. You can type directly in the chat input below!");
-      return;
-    }
-
-    try {
-      if (recognitionRef.current) {
-        try { recognitionRef.current.stop(); } catch (e) {}
-      }
-
-      const recognition = new SpeechRecognition();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.lang = 'en-US';
-
-      recognition.onstart = () => setIsRecording(true);
-      recognition.onresult = (event) => {
-        let interim = '';
-        let finalStr = '';
-        for (let i = 0; i < event.results.length; ++i) {
-          if (event.results[i].isFinal) {
-            finalStr += event.results[i][0].transcript + ' ';
-          } else {
-            interim += event.results[i][0].transcript;
-          }
-        }
-        const full = (finalStr + interim).trim();
-        if (full) {
-          setPromptInput(full);
-        }
-      };
-
-      recognition.onerror = (e) => {
-        console.warn("Speech error:", e);
-        setIsRecording(false);
-      };
-
-      recognition.onend = () => setIsRecording(false);
-
-      recognitionRef.current = recognition;
-      recognition.start();
-    } catch (err) {
-      console.error('Failed to start speech recognition:', err);
-      setIsRecording(false);
-    }
-  };
+  const say = (sender, text) => setMessages((prev) => [...prev, { sender, text }]);
 
   const stopListening = () => {
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch (e) {}
-    }
+    recognitionRef.current?.stop();
     setIsRecording(false);
   };
 
-  const toggleRecording = () => {
-    if (isRecording) {
-      stopListening();
-    } else {
-      startListening();
+  const startListening = () => {
+    setError('');
+    const typed = input.trim();
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = navigator.language || 'en-IN';
+    recognition.onresult = (event) => {
+      const heard = Array.from(event.results, (result) => result[0].transcript).join(' ');
+      setInput(`${typed} ${heard}`.replace(/\s+/g, ' ').trim());
+    };
+    recognition.onerror = (event) => {
+      if (event.error !== 'aborted') setError(MIC_ERRORS[event.error] || 'Voice stopped working. You can type instead.');
+    };
+    recognition.onend = () => setIsRecording(false);
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setIsRecording(true);
+    } catch (err) {
+      console.error('Could not start voice input:', err);
+      setError('Voice could not start. You can type instead.');
     }
   };
 
-  const handleSendPrompt = async (textToSend = null) => {
-    const text = textToSend || promptInput;
-    if (!text.trim()) return;
-
+  const send = async (text) => {
+    const narration = text.trim();
+    if (!narration || busy) return;
     if (isRecording) {
-      stopListening();
+      recognitionRef.current?.abort();
+      setIsRecording(false);
     }
 
-    const userMsg = { sender: 'user', text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
-    setChatMessages(prev => [...prev, userMsg]);
-    if (!textToSend) setPromptInput('');
-    setIsProcessing(true);
-
+    setError('');
+    setInput('');
+    say('user', narration);
+    setBusy('reading');
     try {
       const res = await fetchWithAuth(`${API_BASE}/ai/parse-voice-chat`, {
         method: 'POST',
-        body: JSON.stringify({ 
-          narration: text, 
-          conversation_history: chatMessages,
-          existing_drafts: extractedDrafts,
-          gemini_api_key: apiKey 
+        body: JSON.stringify({
+          narration,
+          conversation_history: messages,
+          existing_drafts: drafts,
+          categories,
+          payment_methods: paymentMethods,
+          currency: settings.currency,
+          today: localDateStr(),
+          gemini_api_key: savedKey
         })
       });
-
-      if (res.ok) {
-        const data = await res.json();
-        const replyText = data.message || data.reply_message || 'Extracted expenses successfully.';
-        const agentReply = {
-          sender: 'agent',
-          text: replyText,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        };
-        setChatMessages(prev => [...prev, agentReply]);
-        const newDrafts = data.parsed || data.extracted_expenses || [];
-        if (newDrafts.length > 0) {
-          setExtractedDrafts(newDrafts);
-        }
-        loadAllData();
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        const errMsg = errData.detail || 'Sorry, I had trouble parsing that. Please try rephrasing your prompt.';
-        setChatMessages(prev => [...prev, {
-          sender: 'agent',
-          text: errMsg,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }]);
+      if (res.status === 401) {
+        say('agent', 'Sign in to use AI Mode.');
+        return;
       }
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      const data = await res.json();
+      setDrafts(data.extracted_expenses || []);
+      say('agent', data.reply_message);
     } catch (err) {
-      console.error('Error sending AI prompt:', err);
-      setChatMessages(prev => [...prev, {
-        sender: 'agent',
-        text: 'Network connection error. Please try again.',
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      }]);
+      console.error('AI Mode request failed:', err);
+      setMessages((prev) => prev.slice(0, -1));
+      setInput(narration);
+      setError('That did not go through. Your message is still here, so try sending it again.');
     } finally {
-      setIsProcessing(false);
+      setBusy(null);
     }
   };
 
-  const handleSaveAllDrafts = async () => {
-    if (extractedDrafts.length === 0) return;
-    setIsProcessing(true);
-    let saved = 0;
-    try {
-      for (const draft of extractedDrafts) {
-        const payload = {
-          title: draft.title || 'Voice Expense',
-          amount: parseFloat(draft.amount) || 0,
-          category: draft.category || 'Other',
-          payment_method: draft.payment_method || 'Cash',
-          date: draft.date || new Date().toISOString().split('T')[0],
-          notes: draft.description || 'Saved via Voice AI Agent'
-        };
+  const updateAmount = (index, amount) =>
+    setDrafts((prev) => prev.map((draft, i) => (i === index ? { ...draft, amount } : draft)));
+
+  const saveDrafts = async () => {
+    setError('');
+    setBusy('saving');
+    const failed = [];
+    for (const draft of drafts) {
+      try {
         const res = await fetchWithAuth(`${API_BASE}/expenses`, {
           method: 'POST',
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) saved++;
+          body: JSON.stringify({
+            title: draft.title || 'Expense',
+            amount: Number(draft.amount),
+            category: draft.category || 'Miscellaneous',
+            payment_method: draft.payment_method || 'Cash',
+            date: draft.date || localDateStr(),
+            time: draft.time || '',
+            location: draft.location || '',
+            description: draft.description || ''
+          })
+        }, 0);
+        if (!res.ok) failed.push(draft);
+      } catch (err) {
+        console.error('Could not save expense:', err);
+        failed.push(draft);
       }
-      setExtractedDrafts([]);
-      loadAllData();
-      setSaveSuccessMsg(`Saved ${saved} expense(s) successfully!`);
-      setTimeout(() => setSaveSuccessMsg(''), 4000);
-      setChatMessages(prev => [...prev, {
-        sender: 'agent',
-        text: `Confirmed! I've permanently added ${saved} expense(s) to your ledger.`,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      }]);
-    } catch (err) {
-      console.error('Error saving drafts:', err);
-    } finally {
-      setIsProcessing(false);
     }
+
+    const savedCount = drafts.length - failed.length;
+    setDrafts(failed);
+    if (savedCount > 0) {
+      say('agent', `Saved ${savedCount} ${savedCount === 1 ? 'expense' : 'expenses'}.`);
+      try {
+        const res = await fetchWithAuth(`${API_BASE}/expenses`);
+        if (res.ok) setExpenses(await res.json());
+      } catch (err) {
+        console.warn('Saved, but the expense list did not refresh:', err);
+      }
+    }
+    if (failed.length > 0) {
+      setError(`${failed.length} could not be saved. ${failed.length === 1 ? 'It is' : 'They are'} still in the list, so you can try again.`);
+    }
+    setBusy(null);
   };
 
-  const handleDeleteDraft = (index) => {
-    setExtractedDrafts(prev => prev.filter((_, idx) => idx !== index));
+  const saveKey = (e) => {
+    e.preventDefault();
+    const key = keyInput.trim();
+    if (key) localStorage.setItem('mymoney_gemini_key', key);
+    else localStorage.removeItem('mymoney_gemini_key');
+    setSavedKey(key);
+    setIsSettingsOpen(false);
   };
+
+  const total = drafts.reduce((sum, draft) => sum + (Number(draft.amount) || 0), 0);
+  const canSave = drafts.length > 0 && drafts.every((draft) => Number(draft.amount) > 0);
+  const isEmpty = messages.length === 0;
 
   return (
-    <div className="space-y-6">
-      {/* Banner Card */}
-      <div className="app-card border border-purple-200 dark:border-purple-800/40 bg-gradient-to-r from-purple-50 via-white to-indigo-50 dark:from-purple-950/20 dark:to-slate-900 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-purple-600 flex items-center justify-center text-white shadow-md">
-            <Bot className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-extrabold text-slate-800 dark:text-white">Agentic MyMoney</h3>
-              <span className="text-[9px] bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded-full uppercase">
-                AI MODE
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Spoken narration, continuous multi-turn chat, time & meal duration parsing, and instant expense persistence
-            </p>
-          </div>
-        </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-col min-h-[calc(100dvh-10.5rem)] md:min-h-[calc(100dvh-7.5rem)]">
+      <div className="flex items-center justify-end gap-1 -mt-2">
+        {!isEmpty && (
+          <button type="button" onClick={() => { setMessages([]); setDrafts([]); setError(''); }} disabled={!!busy} className="btn-secondary !bg-transparent">
+            <RotateCcw className="w-4 h-4" /> Start over
+          </button>
+        )}
+        <button type="button" onClick={() => setIsSettingsOpen((open) => !open)} aria-expanded={isSettingsOpen} aria-label="AI settings" className="icon-btn">
+          <Settings2 className="w-5 h-5" />
+        </button>
+      </div>
 
-        {/* Key Save Header */}
-        <div className="flex flex-col gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl mt-4 w-full md:w-auto">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Key className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-bold uppercase tracking-wider">Gemini API Key (Optional)</span>
-            </div>
-            <a 
-              href="https://github.com/Kv-Logics/MyMoney/blob/main/docs/05-GEMINI-API-KEY-SETUP-GUIDE.md" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="text-[10px] text-purple-400 hover:text-purple-300 underline font-semibold flex items-center gap-1"
-            >
-              How to get a key?
-            </a>
-          </div>
-          <div className="flex items-center gap-2 mt-1">
+      {isSettingsOpen && (
+        <form onSubmit={saveKey} className="app-card mb-4 space-y-3 animate-fade-in">
+          <div>
+            <label htmlFor="gemini-key" className="form-label">Your Gemini API key (optional)</label>
             <input
+              id="gemini-key"
               type="password"
-              placeholder="Enter your AI Studio API Key (AIzaSy...)"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              className="bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500 rounded-lg px-3 py-2 flex-1"
+              autoComplete="off"
+              placeholder="Paste your key"
+              value={keyInput}
+              onChange={(e) => setKeyInput(e.target.value)}
+              className="form-input"
             />
-            <button 
-              onClick={() => {
-                localStorage.setItem('mymoney_gemini_key', apiKey);
-                alert('Gemini API Key saved locally!');
-              }}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-lg transition shrink-0"
-            >
-              Save Key
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Center Row: Recording Mic Card (Left) & Extracted Drafts (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Voice Recording Card */}
-        <div className="app-card flex flex-col items-center justify-center text-center p-8 space-y-4 min-h-[220px]">
-          <button
-            onClick={toggleRecording}
-            className={`w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg transition-transform active:scale-95 ${
-              isRecording ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500 hover:bg-emerald-600'
-            }`}
-          >
-            {isRecording ? <MicOff className="w-8 h-8" /> : <Mic className="w-8 h-8" />}
-          </button>
-
-          <div>
-            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-              {isRecording ? 'Listening... Speak now!' : 'Ready to Record • Click Mic or Start'}
-            </p>
-
-            <div className="flex items-center justify-center gap-3 mt-3">
-              <button
-                onClick={startListening}
-                disabled={isRecording}
-                className="px-4 py-2 bg-emerald-100 text-emerald-700 font-bold text-xs rounded-xl hover:bg-emerald-200 transition disabled:opacity-50"
-              >
-                ▷ Start Recording
-              </button>
-              <button
-                onClick={stopListening}
-                disabled={!isRecording}
-                className="px-4 py-2 bg-rose-100 text-rose-700 font-bold text-xs rounded-xl hover:bg-rose-200 transition disabled:opacity-50"
-              >
-                ⏹ Stop Recording
-              </button>
-            </div>
-            <p className="text-[10px] text-slate-400 mt-2">
-              Continuous voice recognition or type below • Auto expense categorization
+            <p className="mt-1.5 text-xs text-content-muted dark:text-slate-400">
+              Understands longer, natural sentences better. Kept on this device and sent with your messages.{' '}
+              <a href={KEY_GUIDE_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 dark:text-emerald-400 underline">
+                How to get one
+              </a>
             </p>
           </div>
-        </div>
+          <button type="submit" disabled={keyInput.trim() === savedKey} className="btn-primary w-full sm:w-auto">
+            {savedKey && !keyInput.trim() ? 'Remove key' : 'Save key'}
+          </button>
+        </form>
+      )}
 
-        {/* Extracted Drafts Card */}
-        <div className="app-card min-h-[220px] flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">EXTRACTED DRAFTS</span>
-                <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px] flex items-center justify-center">
-                  {extractedDrafts.length}
-                </span>
-              </div>
-              {saveSuccessMsg && (
-                <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> {saveSuccessMsg}
-                </span>
-              )}
-            </div>
-
-            <div className="border border-dashed border-slate-200 dark:border-night-line rounded-xl p-4 min-h-[140px] flex flex-col justify-center">
-              {extractedDrafts.length === 0 ? (
-                <p className="text-xs text-slate-400 italic text-center">
-                  No draft expenses extracted yet. Speak or type in the chat to extract expenses!
-                </p>
-              ) : (
-                <div className="w-full space-y-2 max-h-48 overflow-y-auto">
-                  {extractedDrafts.map((d, idx) => (
-                    <div key={idx} className="p-3 bg-slate-50 dark:bg-night-control rounded-xl flex items-center justify-between text-xs border border-slate-100 dark:border-night-active">
-                      <div>
-                        <p className="font-bold text-slate-800 dark:text-white">{d.title}</p>
-                        <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
-                          <span className="bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 px-1.5 py-0.5 rounded font-semibold">{d.category}</span>
-                          <span>• {d.payment_method || 'Cash'}</span>
-                          {d.time && <span>• {d.time}</span>}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="font-extrabold text-emerald-600 text-sm">₹{d.amount}</span>
-                        <button
-                          onClick={() => handleDeleteDraft(idx)}
-                          className="text-slate-400 hover:text-rose-500 p-1"
-                          title="Remove draft"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+      <div className="flex flex-1 flex-col gap-3 pb-4">
+        {isEmpty ? (
+          <div className="m-auto w-full max-w-sm py-6 text-center">
+            {SpeechRecognition && (
+              <button
+                type="button"
+                onClick={isRecording ? stopListening : startListening}
+                aria-label={isRecording ? 'Stop listening' : 'Start speaking'}
+                className="relative mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-forest text-white shadow-lg transition-transform active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/40"
+              >
+                {isRecording && <span className="absolute inset-0 rounded-full bg-forest-mint/50 animate-ping" aria-hidden="true" />}
+                {isRecording ? <Square className="relative h-8 w-8 fill-current" /> : <Mic className="relative h-10 w-10 text-forest-mint" />}
+              </button>
+            )}
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              {isRecording ? 'Listening' : 'What did you spend?'}
+            </h2>
+            <p className="mt-2 text-sm text-content-muted dark:text-slate-400">
+              {SpeechRecognition ? 'Say it or type it.' : 'Type it in your own words.'} You check everything before it is saved.
+            </p>
+            <div className="stagger mt-6 space-y-2">
+              {EXAMPLES.map((example) => (
+                <button
+                  key={example}
+                  type="button"
+                  onClick={() => setInput(example)}
+                  className="block w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-sm text-slate-700 transition-colors hover:border-emerald-500/60 dark:border-night-line dark:bg-night-raised dark:text-slate-200"
+                >
+                  {example}
+                </button>
+              ))}
             </div>
           </div>
+        ) : (
+          <div role="log" aria-live="polite" className="mt-auto flex flex-col gap-3">
+            {messages.map((message, index) => (
+              <p
+                key={index}
+                className={`animate-fade-in max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                  message.sender === 'user'
+                    ? 'self-end rounded-br-md bg-forest text-white'
+                    : 'self-start rounded-bl-md bg-white dark:bg-night-raised border border-slate-200 dark:border-night-line text-slate-800 dark:text-slate-200'
+                }`}
+              >
+                {message.text}
+              </p>
+            ))}
+            {busy === 'reading' && (
+              <p className="self-start text-sm text-content-muted dark:text-slate-400 animate-pulse">Reading that…</p>
+            )}
+          </div>
+        )}
 
-          {extractedDrafts.length > 0 && (
-            <div className="pt-4 flex items-center justify-between gap-3">
-              <button
-                onClick={() => setExtractedDrafts([])}
-                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-2 py-1"
-              >
-                Clear All
-              </button>
-              <button
-                onClick={handleSaveAllDrafts}
-                disabled={isProcessing}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 transition active:scale-95 disabled:opacity-50"
-              >
-                <Check className="w-4 h-4" /> Save {extractedDrafts.length} Expense(s) to Ledger
-              </button>
+        {drafts.length > 0 && (
+          <section aria-label="Expenses to save" className="app-card animate-fade-in">
+            <div className="flex items-baseline justify-between">
+              <h3 className="section-title">Check and save</h3>
+              <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">{settings.currency}{total.toLocaleString()}</span>
             </div>
-          )}
-        </div>
+            <ul className="mt-2 divide-y divide-slate-100 dark:divide-night-line">
+              {drafts.map((draft, index) => (
+                <li key={index} className="flex items-center gap-3 py-2.5">
+                  <CategoryIcon name={draft.category} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{draft.title}</p>
+                    <p className="truncate text-xs text-content-muted dark:text-slate-400">
+                      {[draft.category, draft.payment_method, draft.date === localDateStr() ? 'Today' : shortDate(draft.date)].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                  <div className="w-20 shrink-0">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      min="0"
+                      aria-label={`Amount for ${draft.title}`}
+                      value={draft.amount}
+                      onChange={(e) => updateAmount(index, e.target.value)}
+                      className="form-input !px-2 text-right font-semibold tabular-nums"
+                    />
+                  </div>
+                  <button type="button" onClick={() => setDrafts((prev) => prev.filter((_, i) => i !== index))} disabled={!!busy} aria-label={`Remove ${draft.title}`} className="icon-btn icon-btn-danger -mx-2">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" onClick={saveDrafts} disabled={!!busy || !canSave} className="btn-primary mt-3 w-full">
+              <Check className="w-4 h-4" />
+              {busy === 'saving' ? 'Saving…' : `Save ${drafts.length} ${drafts.length === 1 ? 'expense' : 'expenses'}`}
+            </button>
+          </section>
+        )}
+        <div ref={endRef} className="scroll-mb-28" />
       </div>
 
-      {/* Bottom Chat Conversation Box */}
-      <div className="app-card space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">AGENT CONVERSATION</span>
-          <button onClick={() => setChatMessages([])} className="text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1">
-            <RefreshCw className="w-3.5 h-3.5" /> Reset Chat
-          </button>
-        </div>
-
-        {/* Messages List */}
-        <div className="space-y-3 max-h-60 overflow-y-auto p-2">
-          {chatMessages.map((msg, idx) => (
-            <div key={idx} className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}>
-              <div className={`p-3.5 rounded-2xl max-w-lg text-xs leading-relaxed ${
-                msg.sender === 'user'
-                  ? 'bg-purple-600 text-white rounded-br-none'
-                  : 'bg-slate-100 dark:bg-night-control text-slate-800 dark:text-slate-200 rounded-bl-none border border-slate-200 dark:border-night-active'
-              }`}>
-                {msg.text}
-              </div>
-              <span className="text-[10px] text-slate-400 mt-1 px-1">{msg.time}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Try Saying Suggestions */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 text-xs">
-          <span className="text-slate-400 text-[10px] font-bold">Try saying:</span>
-          {['Morning milk 10', 'Morning dosa for 150', 'Night biryani for 350', 'Change amount to 800', 'Also 50 for chai'].map((prompt) => (
-            <button
-              key={prompt}
-              onClick={() => handleSendPrompt(prompt)}
-              className="px-3 py-1 bg-slate-900 text-white rounded-xl text-[11px] font-semibold hover:bg-slate-800 transition"
-            >
-              "{prompt}"
-            </button>
-          ))}
-        </div>
-
-        {/* Input Box */}
-        <form onSubmit={(e) => { e.preventDefault(); handleSendPrompt(); }} className="flex items-center gap-2">
+      <div className="sticky -bottom-4 md:-bottom-6 z-10 -mx-4 bg-slate-50 px-4 pb-4 pt-2 dark:bg-night md:mx-0 md:px-0">
+        {error && <p role="alert" className="mb-2 text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
+        <form
+          onSubmit={(e) => { e.preventDefault(); send(input); }}
+          className="flex items-center gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm transition-colors focus-within:border-emerald-500/60 dark:border-night-active dark:bg-night-raised"
+        >
           <input
             type="text"
-            placeholder="Speak or type narration / edit prompts here..."
-            value={promptInput}
-            onChange={(e) => setPromptInput(e.target.value)}
-            disabled={isProcessing}
-            className="flex-1 bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-4 py-3 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-purple-500"
+            aria-label="Your spending"
+            placeholder={isRecording ? 'Listening…' : drafts.length > 0 ? 'Add more, or "change dosa to 90"' : 'Lunch 200 by UPI'}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            className="min-w-0 flex-1 bg-transparent px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500 sm:text-sm"
           />
+          {SpeechRecognition && !isEmpty && (
+            <button
+              type="button"
+              onClick={isRecording ? stopListening : startListening}
+              aria-label={isRecording ? 'Stop listening' : 'Start speaking'}
+              className={`icon-btn md:!w-10 md:!h-10 ${isRecording ? '!bg-rose-600 !text-white animate-pulse' : ''}`}
+            >
+              {isRecording ? <Square className="w-4 h-4 fill-current" /> : <Mic className="w-5 h-5" />}
+            </button>
+          )}
           <button
             type="submit"
-            disabled={isProcessing || !promptInput.trim()}
-            className="px-5 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 transition disabled:opacity-50"
+            aria-label="Send"
+            disabled={!!busy || !input.trim()}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white transition-colors hover:bg-emerald-700 disabled:opacity-40 md:h-10 md:w-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
           >
-            <span>Send</span>
-            <Send className="w-3.5 h-3.5" />
+            <ArrowUp className="w-5 h-5" />
           </button>
         </form>
       </div>

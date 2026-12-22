@@ -1,4 +1,6 @@
+import logging
 import os
+from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from pydantic import BaseModel
 from typing import Optional, Literal, List, Any
@@ -14,6 +16,8 @@ from app.services.ai_access import (
 )
 from app.services.llm_extractor import process_voice_narration
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/ai", tags=["AI Access & Tokens"])
 
 class SetStatusRequest(BaseModel):
@@ -27,6 +31,7 @@ class ParseVoiceChatRequest(BaseModel):
     categories: Optional[List[Any]] = None
     payment_methods: Optional[List[Any]] = None
     currency: Optional[str] = "₹"
+    today: Optional[date] = None  # the user's own date, the server runs in UTC
 
 @router.post("/parse-voice-chat")
 @router.post("/parse-voice")
@@ -37,8 +42,8 @@ async def parse_voice_chat(
 ):
     """
     Parses natural spoken voice narration or text chat messages from user.
-    Uses custom Gemini API Key if provided, or Gemini 2.0 Flash if approved,
-    or smart NLP rule-based extraction fallback so requests never fail.
+    Uses the user's own Gemini key, or the server key if they are approved,
+    or the basic rule-based parser.
     """
     custom_key = req.gemini_api_key.strip() if req.gemini_api_key and req.gemini_api_key.strip() else None
     can_use_server_gemini = check_can_use_ai(current_user["id"], current_user.get("email", ""))
@@ -54,7 +59,8 @@ async def parse_voice_chat(
             categories=req.categories,
             payment_methods=req.payment_methods,
             currency=req.currency or "₹",
-            custom_gemini_key=key_to_use
+            custom_gemini_key=key_to_use,
+            today=req.today
         )
         
         if can_use_server_gemini and not custom_key:
@@ -78,29 +84,8 @@ async def parse_voice_chat(
             "requires_clarification": result.get("requires_clarification", False)
         }
     except Exception as e:
-        # Fallback to local rule-based parsing so user prompt never hard-fails
-        try:
-            result = await process_voice_narration(
-                narration=req.narration,
-                conversation_history=req.conversation_history or [],
-                existing_drafts=[],
-                categories=req.categories,
-                payment_methods=req.payment_methods,
-                currency=req.currency or "₹",
-                custom_gemini_key=None
-            )
-            reply = result.get("reply_message", "Extracted expenses successfully.")
-            extracted = result.get("extracted_expenses", [])
-            return {
-                "message": reply,
-                "reply_message": reply,
-                "parsed": extracted,
-                "extracted_expenses": extracted,
-                "confidence": 0.85,
-                "requires_clarification": len(extracted) == 0
-            }
-        except Exception as inner_err:
-            raise HTTPException(status_code=500, detail=f"Failed to parse narration: {str(inner_err)}")
+        logger.exception("Could not read the expense message")
+        raise HTTPException(status_code=500, detail="Could not read that message. Please try again.") from e
 
 @router.get("/access/status")
 def check_status(current_user: dict = Depends(get_current_user)):
