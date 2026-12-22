@@ -1,114 +1,157 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
+import { ChevronDown, LayoutGrid, ScanLine, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { API_BASE, fetchWithAuth } from '../api';
-import { X, ScanLine, Plus } from 'lucide-react';
+import { localDateStr } from '../pocketMoney';
+import {
+  byMostUsed, detailsFor, lastPaymentMethod, matchTitles, pastTitles, toPickerTime, toStoredTime
+} from '../expenseSuggestions';
+import CategoryIcon from './CategoryIcon';
+
+const DEFAULT_PAYMENT_METHODS = ['Cash', 'UPI', 'Credit Card', 'Debit Card', 'Bank Transfer', 'Wallet'];
+const TILES_SHOWN = 7;
+
+const chipClass = (selected) => `min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full text-xs font-medium border transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
+  selected
+    ? 'bg-emerald-600 border-emerald-600 text-white'
+    : 'border-slate-200 dark:border-night-active text-slate-600 dark:text-slate-300'
+}`;
+
+const withCurrent = (options, current) =>
+  current && !options.some((o) => o.toLowerCase() === current.toLowerCase()) ? [current, ...options] : options;
+
+const dayBefore = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return localDateStr(d);
+};
+
+const nowTime = () => new Date().toTimeString().slice(0, 5);
 
 export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
-  const { categories, paymentMethods, setExpenses } = useApp();
-  const availablePaymentMethods = (paymentMethods && paymentMethods.length > 0)
-    ? paymentMethods
-    : ['Cash', 'UPI', 'Credit Card', 'Debit Card', 'Bank Transfer', 'Wallet'];
+  // Mounted fresh on each open, so a background refresh never resets a half-filled form
+  return isOpen ? <ExpenseForm expense={initialData} onClose={onClose} /> : null;
+}
 
-  const [amount, setAmount] = useState('');
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('Food');
-  const [paymentMethod, setPaymentMethod] = useState('Cash');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [time, setTime] = useState('09:00 AM');
-  const [location, setLocation] = useState('');
-  const [notes, setNotes] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+function ExpenseForm({ expense, onClose }) {
+  const { categories, paymentMethods, expenses, setExpenses, settings } = useApp();
+  const editingId = expense?.id || expense?._id;
+  const today = localDateStr();
+  const yesterday = dayBefore();
+
+  const past = useMemo(() => pastTitles(expenses), [expenses]);
+  const categoryNames = useMemo(
+    () => byMostUsed(categories.map((c) => (typeof c === 'string' ? c : c.name)).filter(Boolean), expenses),
+    [categories, expenses]
+  );
+  const knownMethods = paymentMethods?.length > 0 ? paymentMethods : DEFAULT_PAYMENT_METHODS;
+  const [usualMethod] = useState(() => lastPaymentMethod(expenses) || knownMethods[0]);
+
+  const [amount, setAmount] = useState(expense?.amount ? String(expense.amount) : '');
+  const [amountFilled, setAmountFilled] = useState(false);
+  const [title, setTitle] = useState(expense?.title || '');
+  const [category, setCategory] = useState(expense?.category || '');
+  const [paymentMethod, setPaymentMethod] = useState(expense?.payment_method || usualMethod);
+  const [date, setDate] = useState(expense?.date || today);
+  const [time, setTime] = useState(expense ? toPickerTime(expense.time) : nowTime);
+  const [location, setLocation] = useState(expense?.location || '');
+  const [notes, setNotes] = useState(expense?.notes || expense?.description || '');
+
+  // Fields the person set themselves are never auto-filled over
+  const [chosen, setChosen] = useState({ category: !!expense, paymentMethod: !!expense, time: !!expense });
+  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [showDetails, setShowDetails] = useState(Boolean(expense?.location || expense?.notes || expense?.description));
+  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (isOpen) {
-      setError('');
-      if (initialData) {
-        setAmount(String(initialData.amount || ''));
-        setTitle(initialData.title || '');
-        setCategory(initialData.category || categories[0]?.name || 'Food');
-        setPaymentMethod(initialData.payment_method || availablePaymentMethods[0] || 'Cash');
-        setDate(initialData.date || new Date().toISOString().split('T')[0]);
-        setTime(initialData.time || '09:00 AM');
-        setLocation(initialData.location || '');
-        setNotes(initialData.notes || initialData.description || '');
-      } else {
-        setAmount('');
-        setTitle('');
-        setCategory(categories[0]?.name || 'Food');
-        setPaymentMethod(availablePaymentMethods[0] || 'Cash');
-        setDate(new Date().toISOString().split('T')[0]);
-        setTime('09:00 AM');
-        setLocation('');
-        setNotes('');
-      }
-    }
-  }, [isOpen, initialData, categories, paymentMethods]);
+  const suggestions = expense ? [] : matchTitles(past, title);
+  const locations = useMemo(() => [...new Set(expenses.map((e) => e.location).filter(Boolean))], [expenses]);
+  const methods = withCurrent(knownMethods, paymentMethod);
+  const allCategories = withCurrent(categoryNames, category);
+  const fitsAll = allCategories.length <= TILES_SHOWN + 1;
+  let tiles = allCategories;
+  if (!showAllCategories && !fitsAll) {
+    tiles = allCategories.slice(0, TILES_SHOWN);
+    if (category && !tiles.includes(category)) tiles = [...tiles.slice(0, -1), category];
+  }
 
-  if (!isOpen) return null;
-
-  const handleSaveExpense = async (e) => {
-    e.preventDefault();
-    if (!title || !amount || isNaN(parseFloat(amount))) {
-      setError('Please provide a valid title and amount.');
-      return;
-    }
-
-    setIsSubmitting(true);
+  const changeTitle = (value) => {
+    setTitle(value);
     setError('');
+    if (expense) return;
+    const details = detailsFor(past, value, categoryNames);
+    if (!chosen.category) setCategory(details.category || '');
+    if (!chosen.paymentMethod) setPaymentMethod(details.paymentMethod || usualMethod);
+    // An amount filled from another title does not belong to this one
+    if (amountFilled) {
+      setAmount('');
+      setAmountFilled(false);
+    }
+  };
 
+  const pickSuggestion = (item) => {
+    changeTitle(item.title);
+    if (!amount || amountFilled) {
+      setAmount(String(item.amount));
+      setAmountFilled(true);
+    }
+  };
+
+  const changeDate = (value) => {
+    setDate(value);
+    // The current time only makes sense for something bought today
+    if (!chosen.time) setTime(value === today ? nowTime() : '');
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    const parsedAmount = parseFloat(amount);
+    if (!(parsedAmount > 0)) return setError('Enter an amount more than zero.');
+    if (!title.trim()) return setError('Say what it was for.');
+    if (!category) return setError('Pick a category.');
+
+    setIsSaving(true);
+    setError('');
     try {
-      const payload = {
-        title,
-        amount: parseFloat(amount),
-        category,
-        payment_method: paymentMethod,
-        date,
-        time,
-        location,
-        description: notes,
-        notes
-      };
-
-      const editingId = initialData?.id || initialData?._id;
-      const url = editingId ? `${API_BASE}/expenses/${editingId}` : `${API_BASE}/expenses`;
-      const method = editingId ? 'PUT' : 'POST';
-
-      const res = await fetchWithAuth(url, {
-        method,
-        body: JSON.stringify(payload)
+      // Keep an old hand-typed time the picker cannot show, unless it was changed
+      const storedTime = time === toPickerTime(expense?.time) && expense ? expense.time || '' : toStoredTime(time);
+      const res = await fetchWithAuth(`${API_BASE}/expenses${editingId ? `/${editingId}` : ''}`, {
+        method: editingId ? 'PUT' : 'POST',
+        body: JSON.stringify({
+          title: title.trim(),
+          amount: parsedAmount,
+          category,
+          payment_method: paymentMethod,
+          date: date || today,
+          time: storedTime,
+          location: location.trim(),
+          description: notes.trim(),
+          notes: notes.trim()
+        })
       });
-
-      if (res.ok) {
-        const expRes = await fetchWithAuth(`${API_BASE}/expenses`);
-        if (expRes.ok) {
-          setExpenses(await expRes.json());
-        }
-        onClose();
-      } else {
-        const data = await res.json().catch(() => ({}));
-        setError(data.detail || 'Failed to save expense. Please try again.');
-      }
+      if (res.status === 401) return setError('Sign in to save expenses.');
+      if (!res.ok) throw new Error(`Save failed: ${res.status}`);
+      const saved = await res.json();
+      setExpenses((prev) => (editingId
+        ? prev.map((item) => ((item.id || item._id) === editingId ? saved : item))
+        : [saved, ...prev.filter((item) => (item.id || item._id) !== saved.id)]));
+      onClose();
     } catch (err) {
       console.error('Error saving expense:', err);
-      setError('An unexpected error occurred.');
+      setError('Could not save. Check your connection and try again.');
     } finally {
-      setIsSubmitting(false);
+      setIsSaving(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-      <div role="dialog" aria-modal="true" className="glass-modal w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 border border-slate-200 dark:border-night-line shadow-2xl space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto">
+    <div className="sheet-backdrop">
+      <div role="dialog" aria-modal="true" aria-labelledby="expense-form-title" className="glass-modal sheet sm:max-w-lg">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-slate-800 dark:text-white">
-            {initialData ? 'Modify Expense details' : 'Add New Expense'}
+          <h3 id="expense-form-title" className="section-title !text-base">
+            {expense ? 'Edit expense' : 'Add expense'}
           </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition p-1 rounded-lg"
-          >
+          <button type="button" onClick={onClose} aria-label="Close" className="icon-btn -mr-2">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -120,128 +163,150 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
           <p className="text-[10px] text-slate-500">Log instantly or type details below</p>
         </div>
 
-        {error && (
-          <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-rose-600 dark:text-rose-400 text-xs rounded-xl font-medium">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSaveExpense} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">AMOUNT (₹)</label>
+        <form onSubmit={handleSave} noValidate className="space-y-5 !-mb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div>
+            <label htmlFor="ex-amount" className="form-label">Amount</label>
+            <div className="flex items-baseline gap-1 border-b-2 border-slate-200 dark:border-night-active focus-within:border-emerald-500 transition-colors pb-1">
+              <span className="text-2xl font-semibold text-content-muted dark:text-slate-400">{settings.currency}</span>
               <input
+                id="ex-amount"
                 type="number"
                 inputMode="decimal"
                 step="any"
-                required
-                placeholder="0.00"
+                min="0"
+                autoFocus={!expense}
+                placeholder="0"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">TITLE</label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Groceries, Coffee, Bus"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                onChange={(e) => { setAmount(e.target.value); setAmountFilled(false); setError(''); }}
+                className="w-full bg-transparent text-3xl font-bold tabular-nums text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">CATEGORY</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                {category && !categories.some((c) => ((typeof c === 'string' ? c : c.name) || '').toLowerCase() === category.toLowerCase()) && (
-                  <option key={category} value={category}>{category}</option>
-                )}
-                {categories.map((c) => {
-                  const catName = typeof c === 'string' ? c : c.name;
-                  return <option key={catName} value={catName}>{catName}</option>;
-                })}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">PAYMENT METHOD</label>
-              <select
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                {paymentMethod && !availablePaymentMethods.some((p) => (p || '').toLowerCase() === paymentMethod.toLowerCase()) && (
-                  <option key={paymentMethod} value={paymentMethod}>{paymentMethod}</option>
-                )}
-                {availablePaymentMethods.map((p) => (
-                  <option key={p} value={p}>{p}</option>
+          <div>
+            <label htmlFor="ex-title" className="form-label">What was it for?</label>
+            <input
+              id="ex-title"
+              type="text"
+              autoComplete="off"
+              autoCapitalize="sentences"
+              placeholder="Tea, bus ticket, groceries"
+              value={title}
+              onChange={(e) => changeTitle(e.target.value)}
+              className="form-input"
+            />
+            {suggestions.length > 0 && (
+              <div role="group" aria-label="From your past expenses" className="mt-2 flex flex-wrap gap-2">
+                {suggestions.map((item) => (
+                  <button key={item.key} type="button" onClick={() => pickSuggestion(item)} className={`${chipClass(false)} max-w-full inline-flex items-center gap-1.5`}>
+                    <span className="truncate">{item.title}</span>
+                    <span className="tabular-nums text-content-muted dark:text-slate-400 shrink-0">{settings.currency}{Number(item.amount).toLocaleString()}</span>
+                  </button>
                 ))}
-              </select>
+              </div>
+            )}
+          </div>
+
+          <div role="group" aria-labelledby="ex-category-label">
+            <p id="ex-category-label" className="form-label">Category</p>
+            <div className="grid grid-cols-4 gap-2">
+              {tiles.map((name) => {
+                const selected = name === category;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => { setCategory(name); setChosen((c) => ({ ...c, category: true })); setError(''); }}
+                    className={`min-w-0 flex flex-col items-center gap-1.5 px-1 py-2 rounded-xl border transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
+                      selected ? 'border-emerald-600 bg-emerald-500/10' : 'border-transparent'
+                    }`}
+                  >
+                    <CategoryIcon name={name} className="w-9 h-9" />
+                    <span className={`w-full truncate text-center text-[11px] ${selected ? 'font-semibold text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300'}`}>{name}</span>
+                  </button>
+                );
+              })}
+              {!fitsAll && !showAllCategories && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllCategories(true)}
+                  className="flex flex-col items-center gap-1.5 px-1 py-2 rounded-xl border border-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+                >
+                  <span className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 dark:bg-night-control text-slate-600 dark:text-slate-300">
+                    <LayoutGrid className="w-4 h-4" />
+                  </span>
+                  <span className="text-[11px] text-slate-600 dark:text-slate-300">More</span>
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">DATE</label>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">TIME</label>
-              <input
-                type="text"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                placeholder="09:00 AM"
-                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
+          <div role="group" aria-labelledby="ex-method-label">
+            <p id="ex-method-label" className="form-label">Paid with</p>
+            <div className="flex flex-wrap gap-2">
+              {methods.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={name === paymentMethod}
+                  onClick={() => { setPaymentMethod(name); setChosen((c) => ({ ...c, paymentMethod: true })); }}
+                  className={chipClass(name === paymentMethod)}
+                >
+                  {name}
+                </button>
+              ))}
             </div>
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">LOCATION (OPTIONAL)</label>
-            <input
-              type="text"
-              placeholder="Store or City"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none"
-            />
+            <label htmlFor="ex-date" className="form-label">Date</label>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" aria-pressed={date === today} onClick={() => changeDate(today)} className={chipClass(date === today)}>Today</button>
+              <button type="button" aria-pressed={date === yesterday} onClick={() => changeDate(yesterday)} className={chipClass(date === yesterday)}>Yesterday</button>
+              <div className="flex-1 min-w-[140px]">
+                <input id="ex-date" type="date" value={date} onChange={(e) => changeDate(e.target.value)} className="form-input tabular-nums dark:[color-scheme:dark]" />
+              </div>
+            </div>
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">DESCRIPTION / NOTES</label>
-            <input
-              type="text"
-              placeholder="e.g. Travel to college or snacks with friends"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none"
-            />
-          </div>
-
-          <div className="pt-2">
             <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2"
+              type="button"
+              aria-expanded={showDetails}
+              onClick={() => setShowDetails((open) => !open)}
+              className="min-h-[44px] -my-2 inline-flex items-center gap-1.5 text-xs font-medium text-content-muted dark:text-slate-400 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
             >
-              {isSubmitting ? 'Saving...' : initialData ? 'Update Expense' : 'Confirm Entry'}
+              Time, place and note
+              <ChevronDown className={`w-4 h-4 transition-transform duration-150 ${showDetails ? 'rotate-180' : ''}`} />
+            </button>
+            {showDetails && (
+              <div className="mt-3 space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="ex-time" className="form-label">Time</label>
+                    <input id="ex-time" type="time" value={time} onChange={(e) => { setTime(e.target.value); setChosen((c) => ({ ...c, time: true })); }} className="form-input tabular-nums dark:[color-scheme:dark]" />
+                  </div>
+                  <div>
+                    <label htmlFor="ex-location" className="form-label">Place</label>
+                    <input id="ex-location" type="text" list="ex-locations" placeholder="Shop or city" value={location} onChange={(e) => setLocation(e.target.value)} className="form-input" />
+                    <datalist id="ex-locations">
+                      {locations.map((name) => <option key={name} value={name} />)}
+                    </datalist>
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="ex-notes" className="form-label">Note</label>
+                  <input id="ex-notes" type="text" placeholder="Snacks with friends" value={notes} onChange={(e) => setNotes(e.target.value)} className="form-input" />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="sticky bottom-[calc(-1*max(1.25rem,env(safe-area-inset-bottom)))] -mx-5 sm:-mx-6 px-5 sm:px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2 bg-white dark:bg-night-raised border-t border-slate-100 dark:border-night-line">
+            {error && <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
+            <button type="submit" disabled={isSaving} className="btn-primary w-full">
+              {isSaving ? 'Saving…' : expense ? 'Save changes' : 'Add expense'}
             </button>
           </div>
         </form>

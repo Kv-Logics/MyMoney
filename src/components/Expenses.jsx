@@ -4,19 +4,13 @@ import CategoryIcon from './CategoryIcon';
 import AnimatedAmount from './AnimatedAmount';
 import { API_BASE, fetchWithAuth } from '../api';
 import {
-  Search,
   Filter,
-  Plus,
   Edit3,
   Trash2,
-  X,
-  ScanLine,
-  Download,
-  Calendar,
-  DollarSign
+  Download
 } from 'lucide-react';
 
-export default function Expenses({ onOpenExpenseModal, isModalOpen, setIsModalOpen }) {
+export default function Expenses({ onOpenExpenseModal }) {
   const {
     expenses,
     setExpenses,
@@ -41,17 +35,6 @@ export default function Expenses({ onOpenExpenseModal, isModalOpen, setIsModalOp
   const [maxAmount, setMaxAmount] = useState('');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  // Modal Form state matching Screenshot
-  const [editingId, setEditingId] = useState(null);
-  const [amount, setAmount] = useState('');
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('Food');
-  const [paymentMethod, setPaymentMethod] = useState('Cash');
-  const [date, setDate] = useState('2026-10-07');
-  const [time, setTime] = useState('09:00 AM');
-  const [location, setLocation] = useState('');
-  const [notes, setNotes] = useState('');
-
   const clearFilters = () => {
     setSearch('');
     setSelectedCat('');
@@ -61,74 +44,6 @@ export default function Expenses({ onOpenExpenseModal, isModalOpen, setIsModalOp
     setEndDate('');
     setMinAmount('');
     setMaxAmount('');
-  };
-
-  const openNewExpenseModal = () => {
-    if (onOpenExpenseModal) {
-      onOpenExpenseModal(null);
-    } else {
-      setEditingId(null);
-      setAmount('');
-      setTitle('');
-      setCategory(categories[0]?.name || 'Food');
-      setPaymentMethod(paymentMethods[0] || 'Cash');
-      setDate(new Date().toISOString().split('T')[0]);
-      setTime('09:00 AM');
-      setLocation('');
-      setNotes('');
-      if (setIsModalOpen) setIsModalOpen(true);
-    }
-  };
-
-  const openEditExpenseModal = (item) => {
-    if (onOpenExpenseModal) {
-      onOpenExpenseModal(item);
-    } else {
-      setEditingId(item.id || item._id);
-      setAmount(item.amount);
-      setTitle(item.title);
-      setCategory(item.category || 'Food');
-      setPaymentMethod(item.payment_method || 'Cash');
-      setDate(item.date || '2026-10-07');
-      setTime(item.time || '09:00 AM');
-      setLocation(item.location || '');
-      setNotes(item.description || item.notes || '');
-      if (setIsModalOpen) setIsModalOpen(true);
-    }
-  };
-
-  const handleSaveExpense = async (e) => {
-    e.preventDefault();
-    if (!title || !amount) return;
-
-    try {
-      const payload = {
-        title,
-        amount: parseFloat(amount),
-        category,
-        payment_method: paymentMethod,
-        date,
-        time,
-        location,
-        description: notes
-      };
-
-      const url = editingId ? `${API_BASE}/expenses/${editingId}` : `${API_BASE}/expenses`;
-      const method = editingId ? 'PUT' : 'POST';
-
-      const res = await fetchWithAuth(url, {
-        method,
-        body: JSON.stringify(payload)
-      });
-
-      if (res.ok) {
-        setIsModalOpen(false);
-        const expRes = await fetchWithAuth(`${API_BASE}/expenses`);
-        if (expRes.ok) setExpenses(await expRes.json());
-      }
-    } catch (err) {
-      console.error('Error saving expense:', err);
-    }
   };
 
   const handleDeleteExpense = async (id) => {
@@ -377,7 +292,7 @@ export default function Expenses({ onOpenExpenseModal, isModalOpen, setIsModalOp
                     {group.items.map(item => (
                       <li key={item.id || item._id} className="flex items-center gap-3 py-2">
                         <CategoryIcon name={item.category} />
-                        <button type="button" onClick={() => openEditExpenseModal(item)} aria-label={`Edit ${item.title}`} className="min-w-0 flex-1 flex items-center gap-3 text-left rounded-lg active:opacity-60 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40">
+                        <button type="button" onClick={() => onOpenExpenseModal(item)} aria-label={`Edit ${item.title}`} className="min-w-0 flex-1 flex items-center gap-3 text-left rounded-lg active:opacity-60 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40">
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-semibold text-slate-900 dark:text-white truncate">{item.title}</span>
                             <span className="block text-xs text-content-muted dark:text-slate-400 truncate">
@@ -430,7 +345,7 @@ export default function Expenses({ onOpenExpenseModal, isModalOpen, setIsModalOp
                         {settings.currency}{item.amount.toLocaleString()}
                       </td>
                       <td className="py-1 text-right whitespace-nowrap">
-                        <button type="button" onClick={() => openEditExpenseModal(item)} aria-label={`Edit ${item.title}`} className="icon-btn">
+                        <button type="button" onClick={() => onOpenExpenseModal(item)} aria-label={`Edit ${item.title}`} className="icon-btn">
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
                         <button type="button" onClick={() => handleDeleteExpense(item.id || item._id)} aria-label={`Delete ${item.title}`} className="icon-btn icon-btn-danger">
@@ -445,155 +360,6 @@ export default function Expenses({ onOpenExpenseModal, isModalOpen, setIsModalOp
           </>
         )}
       </div>
-
-      {/* Modify Expense Details Modal (Fallback if not provided globally) */}
-      {!onOpenExpenseModal && isModalOpen && (
-        <div className="sheet-backdrop">
-          <div className="glass-modal sheet sm:max-w-lg">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-800 dark:text-white">Modify Expense details</h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Scan Bill/Receipt Banner */}
-            <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 rounded-xl text-center space-y-1">
-              <ScanLine className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mx-auto" />
-              <h4 className="text-xs font-bold text-slate-800 dark:text-white">Scan Bill / Receipt</h4>
-              <p className="text-[11px] text-slate-500">Upload a photo to auto-fill details (Powered by AI)</p>
-            </div>
-
-            <form onSubmit={handleSaveExpense} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="form-label">Amount</label>
-                  <input
-                    type="number" inputMode="decimal"
-                    step="any"
-                    required
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
-
-                <div>
-                  <label className="form-label">Title</label>
-                  <input
-                    type="text"
-                    required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="form-label">Category</label>
-                  <div className="flex gap-1.5">
-                    <select
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      className="form-input flex-1"
-                    >
-                      {category && !categories.some(c => ((typeof c === 'string' ? c : c.name) || '').toLowerCase() === category.toLowerCase()) && (
-                        <option key={category} value={category}>{category}</option>
-                      )}
-                      {categories.map(c => {
-                        const catName = typeof c === 'string' ? c : c.name;
-                        return <option key={catName} value={catName}>{catName}</option>;
-                      })}
-                    </select>
-                    <button type="button" className="px-2.5 bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl text-slate-600 font-bold">+</button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="form-label">Payment method</label>
-                  <div className="flex gap-1.5">
-                    <select
-                      value={paymentMethod}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="form-input flex-1"
-                    >
-                      {paymentMethod && !availablePaymentMethods.some(p => (p || '').toLowerCase() === paymentMethod.toLowerCase()) && (
-                        <option key={paymentMethod} value={paymentMethod}>{paymentMethod}</option>
-                      )}
-                      {availablePaymentMethods.map(p => <option key={p} value={p}>{p}</option>)}
-                    </select>
-                    <button type="button" className="px-2.5 bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl text-slate-600 font-bold">+</button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="form-label">Date</label>
-                  <input
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
-
-                <div>
-                  <label className="form-label">Time</label>
-                  <input
-                    type="text"
-                    value={time}
-                    onChange={(e) => setTime(e.target.value)}
-                    placeholder="09:00 AM"
-                    className="form-input"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="form-label">Location (optional)</label>
-                <input
-                  type="text"
-                  placeholder="Store or City"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
-              <div>
-                <label className="form-label">Description / notes</label>
-                <input
-                  type="text"
-                  placeholder="Description details"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
-              <div>
-                <label className="form-label">Receipt image</label>
-                <input
-                  type="file"
-                  className="form-input"
-                />
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  className="btn-primary w-full"
-                >
-                  Confirm Entry
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
