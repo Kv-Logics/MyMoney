@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { API_BASE } from '../api';
+import GoogleSignInButton, { isGoogleSignInAvailable } from './GoogleSignInButton';
 import { Wallet, Eye, EyeOff, RefreshCw } from 'lucide-react';
 
 export default function AuthModal() {
@@ -13,63 +14,115 @@ export default function AuthModal() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [slowWarning, setSlowWarning] = useState(false);
+  // Password session waiting on the "connect Google" step
+  const [pendingSession, setPendingSession] = useState(null);
 
   if (!isAuthModalOpen) return null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const authenticate = async (path, payload, onSuccess) => {
     setError('');
     setIsSubmitting(true);
     setSlowWarning(false);
-
-    const slowTimer = setTimeout(() => {
-      setSlowWarning(true);
-    }, 4000);
+    const slowTimer = setTimeout(() => setSlowWarning(true), 4000);
 
     try {
-      const endpoint = isRegister ? `${API_BASE}/auth/register` : `${API_BASE}/auth/login`;
-      const normalizedEmail = email.trim().toLowerCase();
-      const payload = isRegister 
-        ? { name: name.trim(), email: normalizedEmail, password } 
-        : { email: normalizedEmail, password };
-
-      const res = await fetch(endpoint, {
+      const res = await fetch(`${API_BASE}${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-
-      clearTimeout(slowTimer);
       const data = await res.json();
       if (res.ok) {
-        login(data.user, data.access_token);
+        onSuccess(data);
       } else {
         let errMessage = 'Authentication failed';
         if (typeof data.detail === 'string') {
           errMessage = data.detail;
         } else if (Array.isArray(data.detail)) {
           errMessage = data.detail.map(d => d.msg || d.message).join('. ');
-        } else if (data.detail && typeof data.detail === 'object') {
-          errMessage = data.detail.msg || data.detail.message || JSON.stringify(data.detail);
         }
         setError(errMessage);
       }
     } catch (err) {
-      clearTimeout(slowTimer);
       console.error('Auth error:', err);
       setError('Server connection failed. If you use an adblocker, please allow mymoney-jd0n.onrender.com.');
     } finally {
+      clearTimeout(slowTimer);
       setIsSubmitting(false);
     }
+  };
+
+  const finishLogin = (session) => {
+    setPendingSession(null);
+    setPassword('');
+    login(session.user, session.access_token);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const normalizedEmail = email.trim().toLowerCase();
+    const payload = isRegister
+      ? { name: name.trim(), email: normalizedEmail, password }
+      : { email: normalizedEmail, password };
+
+    authenticate(isRegister ? '/auth/register' : '/auth/login', payload, (session) => {
+      if (isGoogleSignInAvailable && session.user.google_linked === false) {
+        setPendingSession(session);
+      } else {
+        finishLogin(session);
+      }
+    });
+  };
+
+  const handleGoogleCredential = (credential) => {
+    const payload = pendingSession
+      ? { credential, expected_email: pendingSession.user.email }
+      : { credential };
+    authenticate('/auth/google', payload, finishLogin);
   };
 
   const handleGuestLogin = () => {
     login({ name: 'kv', email: 'kv@mymoney.local' }, 'guest_token_demo');
   };
 
+  if (pendingSession) {
+    return (
+      <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="connect-google-title" className="glass-modal max-w-md w-full p-6 sm:p-8 space-y-6 text-center">
+          <div className="space-y-2">
+            <h2 id="connect-google-title" className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+              Connect your Google account
+            </h2>
+            <p className="text-sm text-content-muted dark:text-slate-400">
+              Next time, sign in to <span className="font-semibold">{pendingSession.user.email}</span> with
+              Google. Your data stays the same and your password keeps working.
+            </p>
+          </div>
+
+          {error && (
+            <p role="alert" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 rounded-xl text-xs text-rose-600 dark:text-rose-400 font-semibold">
+              {error}
+            </p>
+          )}
+
+          <GoogleSignInButton onCredential={handleGoogleCredential} disabled={isSubmitting} />
+
+          <button
+            type="button"
+            onClick={() => finishLogin(pendingSession)}
+            disabled={isSubmitting}
+            className="w-full min-h-[44px] text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition"
+          >
+            Not now
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4">
-      <div className="glass-modal max-w-md w-full rounded-2xl p-8 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-6 bg-white dark:bg-slate-900">
+      <div className="glass-modal max-w-md w-full rounded-2xl p-6 sm:p-8 max-h-full overflow-y-auto border border-slate-200 dark:border-slate-800 shadow-2xl space-y-6 bg-white dark:bg-slate-900">
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500 mx-auto flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
             <Wallet className="w-7 h-7" />
@@ -84,6 +137,17 @@ export default function AuthModal() {
           </div>
         )}
 
+        {isGoogleSignInAvailable && (
+          <div className="space-y-5">
+            <GoogleSignInButton onCredential={handleGoogleCredential} disabled={isSubmitting} />
+            <div className="flex items-center gap-3 text-xs text-slate-400">
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+              or use your password
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+            </div>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           {isRegister && (
             <div>
@@ -94,7 +158,7 @@ export default function AuthModal() {
                 placeholder="kv"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 dark:text-slate-100 focus:outline-none"
+                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
               />
             </div>
           )}
@@ -107,7 +171,7 @@ export default function AuthModal() {
               placeholder="user@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 dark:text-slate-100 focus:outline-none"
+              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
             />
           </div>
 
@@ -124,7 +188,7 @@ export default function AuthModal() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 dark:text-slate-100 focus:outline-none pr-10"
+                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 pr-10"
               />
               <button
                 type="button"
@@ -159,7 +223,7 @@ export default function AuthModal() {
 
         <button
           onClick={handleGuestLogin}
-          className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl border border-slate-200 transition"
+          className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700 transition"
         >
           Continue as Guest
         </button>

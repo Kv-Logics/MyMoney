@@ -20,9 +20,20 @@ function getInitialTab() {
   return 'dashboard';
 }
 
+// Older versions cached the full user record; drop credential hashes from it.
+function loadStoredUser() {
+  const stored = JSON.parse(localStorage.getItem('mymoney_user') || 'null');
+  if (stored && ('password' in stored || 'api_key_hash' in stored)) {
+    delete stored.password;
+    delete stored.api_key_hash;
+    localStorage.setItem('mymoney_user', JSON.stringify(stored));
+  }
+  return stored;
+}
+
 export function AppProvider({ children }) {
   const [token, setToken] = useState(localStorage.getItem('mymoney_token') || '');
-  const [user, setUser] = useState(JSON.parse(localStorage.getItem('mymoney_user') || 'null'));
+  const [user, setUser] = useState(loadStoredUser);
   const [activeTab, setActiveTab] = useState(getInitialTab);
   const [theme, setTheme] = useState(localStorage.getItem('mymoney_theme') || 'light');
   const [activeOwner, setActiveOwner] = useState(null);

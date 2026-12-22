@@ -16,6 +16,7 @@ from app.auth import (
 from app.models import (
     UserRegister,
     UserLogin,
+    GoogleLogin,
     AdminSetPasswordRequest,
     ChangePasswordRequest,
     DeleteAccountRequest,
@@ -24,6 +25,13 @@ from app.models import (
     RefreshTokenRequest,
     APIKeyGenerateRequest,
     APIKeyResponse
+)
+from app.google_auth import (
+    GoogleAuthNotConfigured,
+    GoogleTokenInvalid,
+    GoogleUnavailable,
+    is_email_authoritative,
+    verify_google_credential
 )
 from app.utils import serialize_doc, serialize_docs, DEFAULT_PAYMENT_METHODS, log_audit_action
 
@@ -36,6 +44,22 @@ def _assert_admin(current_user):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the system administrator can perform this action."
         )
+
+PRIVATE_USER_FIELDS = {"password", "api_key_hash", "google_id"}
+
+def _public_user(user: dict) -> dict:
+    """User record that is safe to send to the client (no credential hashes)."""
+    public = {k: v for k, v in user.items() if k not in PRIVATE_USER_FIELDS}
+    public["has_password"] = bool(user.get("password"))
+    public["google_linked"] = bool(user.get("google_id"))
+    return serialize_doc(public)
+
+def _session_response(user: dict) -> dict:
+    return {
+        "access_token": create_access_token({"email": user["email"]}),
+        "refresh_token": create_refresh_token({"email": user["email"]}),
+        "user": _public_user(user)
+    }
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
@@ -68,13 +92,7 @@ def register(user_data: UserRegister):
         "payment_methods": DEFAULT_PAYMENT_METHODS
     })
     
-    access_token = create_access_token({"email": clean_email})
-    refresh_token = create_refresh_token({"email": clean_email})
-    return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "user": serialize_doc(new_user)
-    }
+    return _session_response(new_user)
 
 @router.post("/login")
 def login(credentials: UserLogin):
@@ -84,13 +102,73 @@ def login(credentials: UserLogin):
     if not user or not verify_password(credentials.password, user.get("password", "")):
         raise HTTPException(status_code=400, detail="Invalid email or password")
     
-    access_token = create_access_token({"email": user["email"]})
-    refresh_token = create_refresh_token({"email": user["email"]})
-    return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "user": serialize_doc(user)
+    return _session_response(user)
+
+@router.post("/google")
+def google_login(payload: GoogleLogin):
+    """Signs in with Google, linking to an existing account with the same email."""
+    try:
+        claims = verify_google_credential(payload.credential)
+    except GoogleAuthNotConfigured:
+        raise HTTPException(status_code=503, detail="Google sign-in is not configured.")
+    except GoogleUnavailable:
+        raise HTTPException(status_code=503, detail="Could not reach Google. Please try again.")
+    except GoogleTokenInvalid:
+        raise HTTPException(status_code=401, detail="Google sign-in could not be verified.")
+
+    users_col = get_collection("users")
+    google_id = claims["sub"]
+    clean_email = claims["email"].strip().lower()
+
+    if payload.expected_email and payload.expected_email.strip().lower() != clean_email:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Choose the Google account for {payload.expected_email.strip().lower()}."
+        )
+
+    # The Google ID is stable; the email on a Google account can change.
+    user = users_col.find_one({"google_id": google_id})
+    if user:
+        return _session_response(user)
+
+    user = users_col.find_one({"email": {"$regex": f"^{re.escape(clean_email)}$", "$options": "i"}})
+    if user:
+        if user.get("google_id"):
+            raise HTTPException(status_code=409, detail="This account is linked to a different Google account.")
+        if not is_email_authoritative(claims):
+            raise HTTPException(
+                status_code=409,
+                detail="This email already has a password. Please sign in with your password."
+            )
+        link = {"google_id": google_id, "google_linked_at": datetime.utcnow()}
+        users_col.update_one({"_id": user["_id"]}, {"$set": link})
+        user.update(link)
+        log_audit_action(
+            user_id=str(user["_id"]),
+            user_name=user.get("name", "User"),
+            action="link_google",
+            details="Google sign-in was connected to this account."
+        )
+        return _session_response(user)
+
+    now = datetime.utcnow()
+    new_user = {
+        "name": (claims.get("name") or "").strip() or clean_email.split("@")[0],
+        "email": clean_email,
+        "google_id": google_id,
+        "google_linked_at": now,
+        "currency": "INR",
+        "theme": "light",
+        "language": "en",
+        "timezone": "UTC",
+        "created_at": now
     }
+    result = users_col.insert_one(new_user)
+    get_collection("settings").insert_one({
+        "user_id": str(result.inserted_id),
+        "payment_methods": DEFAULT_PAYMENT_METHODS
+    })
+    return _session_response(new_user)
 
 @router.post("/refresh")
 def refresh(payload: RefreshTokenRequest):
@@ -138,15 +216,18 @@ def update_settings(settings: SettingsUpdate, current_user: dict = Depends(get_c
     users_col = get_collection("users")
     update_data = {k: v for k, v in settings.model_dump().items() if v is not None}
     if not update_data:
-        return serialize_doc(current_user)
+        return _public_user(current_user)
     
     users_col.update_one({"_id": ObjectId(current_user["id"])}, {"$set": update_data})
     updated_user = users_col.find_one({"_id": ObjectId(current_user["id"])})
-    return serialize_doc(updated_user)
+    return _public_user(updated_user)
+
 @router.post("/change-password")
 def change_password(payload: ChangePasswordRequest, current_user: dict = Depends(get_current_user)):
     users_col = get_collection("users")
     user = users_col.find_one({"_id": ObjectId(current_user["id"])})
+    if user and not user.get("password"):
+        raise HTTPException(status_code=400, detail="This account signs in with Google and has no password.")
     if not user or not verify_password(payload.old_password, user["password"]):
         raise HTTPException(status_code=400, detail="Incorrect old password")
         

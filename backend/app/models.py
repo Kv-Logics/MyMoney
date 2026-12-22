@@ -12,6 +12,11 @@ class UserLogin(BaseModel):
     email: str
     password: str
 
+class GoogleLogin(BaseModel):
+    credential: str = Field(..., min_length=1, max_length=8192)
+    # Set when connecting Google to an account that just signed in with a password.
+    expected_email: Optional[str] = None
+
 class AdminSetPasswordRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=1)
