@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { API_BASE } from '../api';
 import GoogleSignInButton, { isGoogleSignInAvailable } from './GoogleSignInButton';
-import { Wallet, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 
 export default function AuthModal() {
   const { isAuthModalOpen, login } = useApp();
@@ -124,9 +124,7 @@ export default function AuthModal() {
     <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4">
       <div className="glass-modal max-w-md w-full rounded-2xl p-6 sm:p-8 max-h-full overflow-y-auto border border-slate-200 dark:border-night-line shadow-2xl space-y-6 bg-white dark:bg-night-raised">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500 mx-auto flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
-            <Wallet className="w-7 h-7" />
-          </div>
+          <img src="/favicon.svg" alt="" className="w-14 h-14 mx-auto" />
           <h2 className="text-2xl font-extrabold text-slate-800 dark:text-white tracking-tight">Welcome to MyMoney</h2>
           <p className="text-xs text-slate-400">Personal & Business Finance Management</p>
         </div>

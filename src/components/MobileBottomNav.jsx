@@ -42,9 +42,18 @@ export default function MobileBottomNav() {
     window.open('https://chatgpt.com', '_blank', 'noopener,noreferrer');
   };
 
+  const markerSlot = { dashboard: 0, expenses: 1, profit: 3 }[activeTab];
+
   return (
     <nav className="md:hidden sticky bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-night/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-night-line px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-colors duration-200">
-      <div className="flex items-stretch justify-around max-w-lg mx-auto">
+      <div className="relative flex items-stretch justify-around max-w-lg mx-auto">
+        <span
+          aria-hidden="true"
+          className={`absolute -top-[5px] left-0 w-1/5 flex justify-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${markerSlot === undefined ? 'opacity-0' : 'opacity-100'}`}
+          style={{ transform: `translateX(${(markerSlot ?? 4) * 100}%)` }}
+        >
+          <span className={`h-[3px] w-8 rounded-b-full transition-colors duration-300 ${activeTab === 'profit' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+        </span>
         {/* 1. Overview */}
         <button
           onClick={() => setActiveTab('dashboard')}

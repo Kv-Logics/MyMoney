@@ -47,6 +47,8 @@ export default {
           active:  '#2a2c31',  // selected, input borders
           line:    '#23252b',  // dividers
         },
+        // Hero card: deep green with mint and amber marks
+        forest: { DEFAULT: '#063f2f', deep: '#04291f', mint: '#4ade9f', amber: '#ffc94d' },
         // Chart palette — replaces one-off hexes in Reports/Dashboard.
         chart: {
           1: '#10b981', // emerald

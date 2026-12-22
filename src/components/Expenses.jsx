@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import CategoryIcon from './CategoryIcon';
+import AnimatedAmount from './AnimatedAmount';
 import { API_BASE, fetchWithAuth } from '../api';
 import {
   Search,
@@ -163,6 +165,30 @@ export default function Expenses({ onOpenExpenseModal, isModalOpen, setIsModalOp
     return sortBy === 'oldest' ? byDate : -byDate;
   });
 
+  // Phone list: grouped by day, or one flat list when sorted by amount
+  const dayLabel = (dateStr) => {
+    const day = (offset) => {
+      const d = new Date();
+      d.setDate(d.getDate() - offset);
+      return d.toLocaleDateString('en-CA');
+    };
+    if (!dateStr) return 'No date';
+    if (dateStr === day(0)) return 'Today';
+    if (dateStr === day(1)) return 'Yesterday';
+    return new Date(`${dateStr}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  const expenseGroups = [];
+  filteredExpenses.forEach((e) => {
+    const label = sortBy === 'amount-high' ? 'Highest first' : dayLabel(e.date);
+    const last = expenseGroups[expenseGroups.length - 1];
+    if (last?.label === label) {
+      last.items.push(e);
+      last.total += e.amount || 0;
+    } else {
+      expenseGroups.push({ label, items: [e], total: e.amount || 0 });
+    }
+  });
+
   const totalFilteredSum = filteredExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
 
   const handleExportCsv = () => {
@@ -311,8 +337,8 @@ export default function Expenses({ onOpenExpenseModal, isModalOpen, setIsModalOp
       <div className="app-card space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-lg font-semibold text-slate-900 dark:text-white tabular-nums">
-              {settings.currency}{totalFilteredSum.toLocaleString()}
+            <p className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
+              <AnimatedAmount id="filtered" value={totalFilteredSum} prefix={settings.currency} />
             </p>
             <p className="text-xs text-content-muted dark:text-slate-400">
               {filteredExpenses.length} {filteredExpenses.length === 1 ? 'transaction' : 'transactions'}
@@ -340,34 +366,37 @@ export default function Expenses({ onOpenExpenseModal, isModalOpen, setIsModalOp
         ) : (
           <>
             {/* Phone: list rows */}
-            <ul className="md:hidden divide-y divide-slate-100 dark:divide-night-line">
-              {filteredExpenses.map(item => (
-                <li key={item.id || item._id} className="py-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{item.title}</p>
-                      <p className="text-xs text-content-muted dark:text-slate-400 mt-0.5 truncate">
-                        {item.category} · {item.payment_method || 'Cash'}
-                      </p>
-                    </div>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums shrink-0">
-                      {settings.currency}{item.amount.toLocaleString()}
-                    </p>
+            <div className="md:hidden space-y-5">
+              {expenseGroups.map((group) => (
+                <section key={group.label}>
+                  <div className="flex items-center justify-between text-xs font-medium text-content-muted dark:text-slate-400 pb-1">
+                    <h4>{group.label}</h4>
+                    <span className="tabular-nums">{settings.currency}{group.total.toLocaleString()}</span>
                   </div>
-                  <div className="flex items-center justify-between -mb-2">
-                    <p className="text-xs text-content-muted dark:text-slate-400">{item.date} {item.time || ''}</p>
-                    <div className="flex items-center -mr-3">
-                      <button type="button" onClick={() => openEditExpenseModal(item)} aria-label={`Edit ${item.title}`} className="icon-btn">
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                      <button type="button" onClick={() => handleDeleteExpense(item.id || item._id)} aria-label={`Delete ${item.title}`} className="icon-btn icon-btn-danger">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </li>
+                  <ul className="stagger">
+                    {group.items.map(item => (
+                      <li key={item.id || item._id} className="flex items-center gap-3 py-2">
+                        <CategoryIcon name={item.category} />
+                        <button type="button" onClick={() => openEditExpenseModal(item)} aria-label={`Edit ${item.title}`} className="min-w-0 flex-1 flex items-center gap-3 text-left rounded-lg active:opacity-60 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40">
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold text-slate-900 dark:text-white truncate">{item.title}</span>
+                            <span className="block text-xs text-content-muted dark:text-slate-400 truncate">
+                              {item.category} · {item.payment_method || 'Cash'}{item.time ? ` · ${item.time}` : ''}
+                            </span>
+                          </span>
+                          <span className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums shrink-0">
+                            {settings.currency}{item.amount.toLocaleString()}
+                          </span>
+                        </button>
+                        <button type="button" onClick={() => handleDeleteExpense(item.id || item._id)} aria-label={`Delete ${item.title}`} className="icon-btn icon-btn-danger -mr-3 -ml-2">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
 
             {/* Tablet and desktop: table */}
             <div className="hidden md:block overflow-x-auto">

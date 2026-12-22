@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import CategoryIcon from './CategoryIcon';
 import { API_BASE, fetchWithAuth } from '../api';
 import { PieChart, Plus, Edit3, Target, PiggyBank, X, Trash2, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 
@@ -221,7 +222,7 @@ export default function BudgetsAndSavings() {
                     <>
                       <div className="w-full bg-slate-100 dark:bg-night-control rounded-full h-1.5 overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all duration-500 ${
+                          className={`bar-right h-full rounded-full transition-all duration-500 ${
                             isOver ? 'bg-rose-500' : pct > 80 ? 'bg-amber-500' : 'bg-emerald-500'
                           }`}
                           style={{ width: `${pct}%` }}
@@ -279,8 +280,9 @@ export default function BudgetsAndSavings() {
 
             return (
               <div key={b.id || b._id} className="app-card space-y-3">
-                <div className="flex items-start justify-between">
-                  <div className="min-w-0">
+                <div className="flex items-start justify-between gap-3">
+                  <CategoryIcon name={b.category} />
+                  <div className="min-w-0 flex-1">
                     <h4 className="text-base font-bold text-slate-800 dark:text-white">{b.category} Budget</h4>
                     <span className="text-xs text-content-muted dark:text-slate-400">Monthly limit</span>
                   </div>
@@ -296,7 +298,7 @@ export default function BudgetsAndSavings() {
 
                 <div className="w-full bg-slate-100 dark:bg-night-control rounded-full h-1.5 overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ${
+                    className={`bar-right h-full rounded-full transition-all duration-500 ${
                       isOver ? 'bg-rose-500' : pct > 80 ? 'bg-amber-500' : 'bg-emerald-500'
                     }`}
                     style={{ width: `${pct}%` }}
@@ -411,7 +413,7 @@ export default function BudgetsAndSavings() {
 
                   <div className="w-full bg-slate-100 dark:bg-night-control rounded-full h-2 overflow-hidden">
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${
+                      className={`bar-right h-full rounded-full transition-all duration-500 ${
                         isCompleted ? 'bg-emerald-500' : 'bg-indigo-500'
                       }`}
                       style={{ width: `${pct}%` }}

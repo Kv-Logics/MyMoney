@@ -210,23 +210,31 @@ select:-webkit-autofill {
   animation: slide-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Soft shine sweep for the Android download CTA */
-@keyframes ctaShine {
-  0%   { transform: translateX(-120%); }
-  60%, 100% { transform: translateX(220%); }
-}
+/* Motion: quick, eased out, and only on things that just changed */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes dialog-in { from { opacity: 0; transform: scale(0.97); } }
+@keyframes grow-up { from { transform: scaleY(0); } }
+@keyframes grow-right { from { transform: scaleX(0); } }
+@keyframes draw-arc { from { stroke-dasharray: 0 252; } }
 
-.cta-shine::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 40%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-  transform: translateX(-120%);
-  animation: ctaShine 3.2s ease-in-out infinite;
-  pointer-events: none;
+.animate-fade-in, .sheet-backdrop { animation: fade-in 0.2s ease-out; }
+.page-enter { animation: rise-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.bar-up { transform-origin: bottom; animation: grow-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.bar-right { transform-origin: left; animation: grow-right 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.arc-draw { animation: draw-arc 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+
+.stagger > * { animation: rise-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.stagger > :nth-child(2) { animation-delay: 40ms; }
+.stagger > :nth-child(3) { animation-delay: 80ms; }
+.stagger > :nth-child(4) { animation-delay: 120ms; }
+.stagger > :nth-child(5) { animation-delay: 160ms; }
+.stagger > :nth-child(n + 6) { animation-delay: 200ms; }
+
+.glass-modal { animation: dialog-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (max-width: 639px) {
+  .items-end > .glass-modal, .sheet { animation: sheet-up 0.36s cubic-bezier(0.32, 0.72, 0, 1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

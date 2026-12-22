@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { API_BASE, fetchWithAuth } from '../api';
 import AppDownloadBanner from './AppDownloadBanner';
+import CategoryIcon, { categoryStyle } from './CategoryIcon';
+import AnimatedAmount from './AnimatedAmount';
 import {
   Calendar,
   Info,
@@ -106,6 +108,8 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
   const todayTotal = nonRentExpenses
     .filter(e => e.date === todayStr)
     .reduce((sum, e) => sum + (e.amount || 0), 0);
+
+  const todayCount = nonRentExpenses.filter(e => e.date === todayStr).length;
 
   const rentExpensesList = expenses.filter(e => e.category && e.category.toLowerCase() === 'rent' && e.date && e.date.startsWith(currentMonthStr));
   const rentTotal = rentExpensesList.reduce((sum, e) => sum + (e.amount || 0), 0);
@@ -216,14 +220,21 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
 
   // Chart tokens — keep in sync with tailwind.config.js `chart.1..8`
   const CHART_COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#14b8a6', '#6366f1', '#ef4444'];
+  const usedColors = new Set();
   const categoryBreakdown = Object.entries(categoryTotals)
     .sort((a, b) => b[1] - a[1])
-    .map(([cat, amt], idx) => ({
-      name: cat,
-      amount: amt,
-      pct: breakdownTotal > 0 ? Math.round((amt / breakdownTotal) * 100) : 0,
-      color: CHART_COLORS[idx % CHART_COLORS.length]
-    }));
+    .map(([cat, amt]) => {
+      // Two slices never share a colour, even for custom categories
+      const own = categoryStyle(cat).color;
+      const color = usedColors.has(own) ? (CHART_COLORS.find(c => !usedColors.has(c)) || own) : own;
+      usedColors.add(color);
+      return {
+        name: cat,
+        amount: amt,
+        pct: breakdownTotal > 0 ? Math.round((amt / breakdownTotal) * 100) : 0,
+        color
+      };
+    });
 
   // Selected Category Drilldown Math
   const selectedCategoryExpenses = selectedCategory
@@ -253,7 +264,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
         onMouseEnter={() => setHoveredCategory(c)}
         onMouseLeave={() => setHoveredCategory(null)}
         onClick={() => setSelectedCategory(selectedCategory?.name === c.name ? null : c)}
-        className={`transition-all duration-300 ease-out cursor-pointer ${
+        className={`arc-draw transition-[stroke-width,opacity] duration-300 ease-out cursor-pointer ${
           isHovered || isSelected
             ? 'opacity-100 drop-shadow-md'
             : isAnyActive
@@ -265,6 +276,22 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
     currentAngle += (c.pct / 100) * 360;
     return circle;
   });
+
+  // Last 7 days for the main card, always ending today
+  const last7Days = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (6 - i));
+    const dateStr = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+    return {
+      dateStr,
+      label: day.toLocaleDateString('en-US', { weekday: 'narrow' }),
+      sum: nonRentExpenses.filter(e => e.date === dateStr).reduce((acc, e) => acc + (e.amount || 0), 0)
+    };
+  });
+  const last7Max = Math.max(1, ...last7Days.map(day => day.sum));
+
+  const recentExpenses = [...expenses]
+    .sort((x, y) => (y.date || '').localeCompare(x.date || ''))
+    .slice(0, 5);
 
   // Daily Spending Trend Math (7 Days shifted by weekOffset)
   const chartData = [];
@@ -335,37 +362,47 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
         <>
           {/* Executive Stat Cards: Month (hero on mobile), Week, Daywise, Budget Remaining */}
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            {/* 1. Month Spending — primary figure, hero on mobile */}
-            <div className="app-card stat-card !p-4 sm:!p-5 flex flex-col justify-between gap-2 sm:gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-content-muted dark:text-slate-400">Month spend</span>
-                <div className="icon-chip w-7 h-7 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <Calendar className="w-3.5 h-3.5" />
-                </div>
-              </div>
+            {/* 1. Month spending, with the last 7 days underneath on phones */}
+            <div className="rounded-card bg-forest dark:bg-forest-deep dark:ring-1 dark:ring-inset dark:ring-white/10 text-white p-5 flex flex-col justify-between gap-5 lg:gap-3">
               <div>
-                <h3 className="text-3xl lg:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
-                  {settings.currency}{monthTotal.toLocaleString()}
-                </h3>
-                <p className="text-xs text-content-muted dark:text-slate-500 mt-1">
-                  {new Date().toLocaleString('default', { month: 'short', year: 'numeric' })}
+                <p className="text-xs font-medium text-white/70">
+                  Spent in {new Date().toLocaleString('default', { month: 'long' })}
                 </p>
+                <h3 className="text-[2.5rem] lg:text-2xl leading-none font-bold tracking-tight tabular-nums mt-2">
+                  <AnimatedAmount id="month" value={monthTotal} prefix={settings.currency} />
+                </h3>
+                {overallBudget && (
+                  <p className="text-xs text-white/70 mt-2 tabular-nums">
+                    {isOverBudget ? 'Over' : `${budgetUsedPct}% of`} your {settings.currency}{budgetAmount.toLocaleString()} budget
+                  </p>
+                )}
+              </div>
+              <div className="lg:hidden flex items-end gap-2 h-20" aria-hidden="true">
+                {last7Days.map((day, i) => (
+                  <div key={day.dateStr} className="flex-1 h-full flex flex-col justify-end items-center gap-1.5">
+                    <div
+                      className={`bar-up w-full rounded-md ${day.sum === 0 ? 'bg-white/15' : i === 6 ? 'bg-forest-amber' : 'bg-forest-mint'}`}
+                      style={{ height: `${day.sum === 0 ? 6 : Math.max(12, (day.sum / last7Max) * 100)}%`, animationDelay: `${i * 45}ms` }}
+                    />
+                    <span className={`text-[11px] leading-none ${i === 6 ? 'text-white font-semibold' : 'text-white/60'}`}>{day.label}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
             {/* Secondary stats: 3-up row on mobile, dissolve into the 4-col grid at lg */}
-            <div className="grid grid-cols-3 gap-2.5 lg:contents">
+            <div className="stagger grid grid-cols-3 gap-2.5 lg:contents">
               {/* 2. Week Spending */}
               <div className="app-card stat-card !p-3 sm:!p-5 flex flex-col justify-between gap-2 sm:gap-3">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] sm:text-xs font-medium text-content-muted dark:text-slate-400">Week spend</span>
-                  <div className="icon-chip w-7 h-7 shrink-0 bg-slate-100 dark:bg-night-control text-slate-500 dark:text-slate-400">
+                  <span className="text-[11px] sm:text-xs font-medium text-content-muted dark:text-slate-400">This week</span>
+                  <div className="icon-chip w-7 h-7 shrink-0 bg-[#2f7de1] text-white">
                     <TrendingUp className="w-3.5 h-3.5" />
                   </div>
                 </div>
                 <div>
                   <h3 className="text-lg sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
-                    {settings.currency}{currentWeekSpent.toLocaleString()}
+                    <AnimatedAmount id="week" value={currentWeekSpent} prefix={settings.currency} />
                   </h3>
                   <p className="text-[11px] sm:text-xs text-content-muted dark:text-slate-500 mt-1">
                     Current week
@@ -377,17 +414,16 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
               <div className="app-card stat-card !p-3 sm:!p-5 flex flex-col justify-between gap-2 sm:gap-3">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-[11px] sm:text-xs font-medium text-content-muted dark:text-slate-400">Today</span>
-                  <div className="icon-chip w-7 h-7 shrink-0 bg-slate-100 dark:bg-night-control text-slate-500 dark:text-slate-400">
-                    <Info className="w-3.5 h-3.5" />
+                  <div className="icon-chip w-7 h-7 shrink-0 bg-[#f2603c] text-white">
+                    <Clock className="w-3.5 h-3.5" />
                   </div>
                 </div>
                 <div>
                   <h3 className="text-lg sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
-                    {settings.currency}{todayTotal.toLocaleString()}
+                    <AnimatedAmount id="today" value={todayTotal} prefix={settings.currency} />
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-content-muted dark:text-slate-500 mt-1 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Live
+                  <p className="text-[11px] sm:text-xs text-content-muted dark:text-slate-500 mt-1">
+                    {todayCount} {todayCount === 1 ? 'entry' : 'entries'}
                   </p>
                 </div>
               </div>
@@ -398,7 +434,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                   <span className="text-[11px] sm:text-xs font-medium text-content-muted dark:text-slate-400">
                     {overallBudget ? 'Budget left' : 'Rent'}
                   </span>
-                  <div className={`icon-chip w-7 h-7 shrink-0 ${overallBudget && isOverBudget ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400' : 'bg-slate-100 dark:bg-night-control text-slate-500 dark:text-slate-400'}`}>
+                  <div className={`icon-chip w-7 h-7 shrink-0 ${overallBudget && isOverBudget ? 'bg-rose-600 text-white' : 'bg-[#7c5cd6] text-white'}`}>
                     {overallBudget ? <Target className="w-3.5 h-3.5" /> : <Home className="w-3.5 h-3.5" />}
                   </div>
                 </div>
@@ -412,7 +448,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                     <div className="mt-2">
                       <div className="h-1 w-full rounded-full bg-slate-100 dark:bg-night-control overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all duration-500 ease-out ${isOverBudget ? 'bg-rose-500' : budgetUsedPct > 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                          className={`bar-right h-full rounded-full transition-all duration-500 ease-out ${isOverBudget ? 'bg-rose-500' : budgetUsedPct > 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
                           style={{ width: `${Math.min(100, budgetUsedPct)}%` }}
                         ></div>
                       </div>
@@ -425,6 +461,32 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
               </div>
             </div>
           </div>
+
+          {/* Latest entries */}
+          {recentExpenses.length > 0 && (
+            <div className="app-card !pb-2 lg:hidden">
+              <div className="flex items-center justify-between">
+                <h3 className="section-title">Recent</h3>
+                <button type="button" onClick={() => setActiveTab('expenses')} className="min-h-[44px] -my-3 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  See all
+                </button>
+              </div>
+              <ul className="stagger mt-2">
+                {recentExpenses.map(e => (
+                  <li key={e.id || e._id} className="flex items-center gap-3 py-2.5">
+                    <CategoryIcon name={e.category} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{e.title}</p>
+                      <p className="text-xs text-content-muted dark:text-slate-400 truncate">{e.category} · {e.payment_method || 'Cash'}</p>
+                    </div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums shrink-0">
+                      {settings.currency}{Number(e.amount || 0).toLocaleString()}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* Charts Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -518,7 +580,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                   </div>
                 </div>
 
-                <div className="space-y-2 flex-1 min-w-[180px] max-w-[260px]">
+                <div className="space-y-1 w-full sm:flex-1 sm:min-w-[180px] sm:max-w-[260px]">
                   {categoryBreakdown.length === 0 ? (
                     <div className="text-center py-6 px-4 text-xs text-slate-400 bg-slate-50 dark:bg-night-control/40 rounded-xl border border-dashed border-slate-200 dark:border-night-active">
                       <p className="font-semibold text-slate-500 dark:text-slate-400">No expenses this month</p>
@@ -534,7 +596,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                           onMouseEnter={() => setHoveredCategory(c)}
                           onMouseLeave={() => setHoveredCategory(null)}
                           onClick={() => setSelectedCategory(selectedCategory?.name === c.name ? null : c)}
-                          className={`flex items-center justify-between text-xs px-2 py-1.5 rounded-md transition-colors duration-150 cursor-pointer ${
+                          className={`flex items-center justify-between text-sm sm:text-xs px-2 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
                             isSelected
                               ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                               : isHovered
@@ -543,10 +605,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0 pr-2">
-                            <div
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: c.color }}
-                            ></div>
+                            <CategoryIcon name={c.name} className="w-8 h-8 !rounded-lg" />
                             <span className="font-medium text-slate-700 dark:text-slate-300 truncate">
                               {c.name}
                             </span>
@@ -625,7 +684,8 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                     return (
                       <div key={item.dateStr} className="flex-1 h-full flex flex-col items-center justify-end gap-2 group cursor-pointer" onClick={() => setSelectedDay(isSelected ? null : item.dateStr)}>
                         <div
-                          className={`relative w-full rounded-md transition-colors duration-150 flex items-end justify-center ${isSelected ? 'bg-emerald-500 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-night-control group-hover:bg-emerald-400/70 dark:group-hover:bg-emerald-500/70'}`}
+                          key={weekOffset}
+                          className={`bar-up relative w-full rounded-md transition-colors duration-150 flex items-end justify-center ${isSelected ? 'bg-amber-500' : item.sum > 0 ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-night-control'}`}
                           style={{ height: `${heightPct}%` }}
                         >
                           <div className="absolute -top-8 bg-slate-900 dark:bg-night-active text-white text-[10px] font-medium px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10 shadow-md tabular-nums">
@@ -684,10 +744,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                   {/* Category Header */}
                   <div className="flex items-center justify-between mb-4 pb-3 border-b border-border-subtle dark:border-night-line">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className="w-3 h-3 rounded-full shrink-0"
-                        style={{ backgroundColor: selectedCategory.color }}
-                      ></div>
+                      <CategoryIcon name={selectedCategory.name} className="w-9 h-9" />
                       <div className="min-w-0">
                         <h3 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight truncate">
                           {selectedCategory.name}

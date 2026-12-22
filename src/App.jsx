@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
@@ -73,6 +73,11 @@ function MainContent() {
     });
   }, [theme, isQuickActionOpen, isPocketMoneyModalOpen, isExpenseModalOpen, isProfitModalOpen, isMcpModalOpen, isMobileMenuOpen, activeTab]);
 
+  const mainRef = useRef(null);
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0);
+  }, [activeTab]);
+
   useEffect(() => {
     updateNativeStatusBar(theme);
   }, [theme]);
@@ -124,7 +129,8 @@ function MainContent() {
           onOpenMcpGuide={() => setIsMcpModalOpen(true)}
         />
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6">
+        <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6">
+          <div key={activeTab} className="page-enter space-y-4 md:space-y-6">
           {activeTab === 'dashboard' && (
             <Dashboard
               onOpenExpenseModal={() => handleOpenExpenseModal(null)}
@@ -154,6 +160,7 @@ function MainContent() {
           {activeTab === 'sharing' && <SharingPage />}
           {activeTab === 'audit-log' && <AuditLogPage />}
           {activeTab === 'settings' && <SettingsPage />}
+          </div>
         </main>
 
         {/* Clean Mobile Bottom Navigation Bar with authentic ChatGPT button */}

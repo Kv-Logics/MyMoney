@@ -12,7 +12,6 @@ import {
   Activity,
   Settings,
   LogOut,
-  Wallet,
   X,
   Shield
 } from 'lucide-react';
@@ -52,14 +51,12 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className={`fixed inset-y-0 left-0 z-50 w-full md:w-60 bg-white dark:bg-night-raised border-r border-slate-100 dark:border-night-line flex flex-col justify-between p-4 shrink-0 transition-transform duration-300 ease-in-out md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} overflow-y-auto`}>
+    <aside className={`fixed inset-y-0 left-0 z-50 w-[84%] max-w-xs md:w-60 bg-white dark:bg-night-raised border-r border-slate-100 dark:border-night-line flex flex-col justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} overflow-y-auto`}>
       <div className="space-y-6">
         {/* Brand Header */}
         <div className="flex items-center justify-between px-2 py-1">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/30">
-              <Wallet className="w-5 h-5" />
-            </div>
+            <img src="/favicon.svg" alt="" className="w-9 h-9" />
             <div>
               <h1 className="font-extrabold text-lg text-slate-800 dark:text-white tracking-tight">MyMoney</h1>
             </div>

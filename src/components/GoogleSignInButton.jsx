@@ -71,6 +71,7 @@ export default function GoogleSignInButton({ onCredential, disabled = false }) {
     <div
       ref={containerRef}
       aria-busy={disabled}
+      style={{ colorScheme: 'light' }}
       className={`flex justify-center min-h-[44px] ${disabled ? 'pointer-events-none opacity-60' : ''}`}
     />
   );
