@@ -20,7 +20,7 @@ export async function initCapacitor({ theme, onBackPress }) {
         style: isDark ? Style.Dark : Style.Light
       });
       await StatusBar.setBackgroundColor({
-        color: isDark ? '#020617' : '#ffffff'
+        color: isDark ? '#141518' : '#ffffff'
       });
       await StatusBar.setOverlaysWebView({ overlay: false });
     } catch (sbErr) {
@@ -54,7 +54,7 @@ export async function updateNativeStatusBar(theme) {
       style: isDark ? Style.Dark : Style.Light
     });
     await StatusBar.setBackgroundColor({
-      color: isDark ? '#020617' : '#ffffff'
+      color: isDark ? '#141518' : '#ffffff'
     });
   } catch (err) {
     console.warn('Status bar update note:', err);
