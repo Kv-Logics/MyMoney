@@ -45,7 +45,7 @@ export default function AuthModal() {
       }
     } catch (err) {
       console.error('Auth error:', err);
-      setError('Server connection failed. If you use an adblocker, please allow mymoney-jd0n.onrender.com.');
+      setError(`Could not reach the MyMoney server at ${new URL(API_BASE).host}. Check your connection, or turn off your ad blocker for this site, then try again.`);
     } finally {
       clearTimeout(slowTimer);
       setIsSubmitting(false);
