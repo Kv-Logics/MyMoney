@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
@@ -94,15 +94,27 @@ class BudgetCreate(BaseModel):
     reset_day: Optional[str] = "Monday"
 
 # Pocket Money / Allowance Box schemas
+def check_iso_date(value: Optional[str]) -> Optional[str]:
+    if value is None or not value.strip():
+        return None
+    try:
+        return datetime.strptime(value.strip(), "%Y-%m-%d").strftime("%Y-%m-%d")
+    except ValueError:
+        raise ValueError("Date must be a real date in YYYY-MM-DD format")
+
 class PocketMoneyCreate(BaseModel):
-    amount: float = Field(..., gt=0)
+    amount: float = Field(..., gt=0, allow_inf_nan=False)
     start_date: Optional[str] = None # YYYY-MM-DD
     note: Optional[str] = "From Parent"
 
+    _start_date = field_validator("start_date")(check_iso_date)
+
 class PocketMoneyUpdate(BaseModel):
-    amount: Optional[float] = Field(None, gt=0)
+    amount: Optional[float] = Field(None, gt=0, allow_inf_nan=False)
     start_date: Optional[str] = None
     note: Optional[str] = None
+
+    _start_date = field_validator("start_date")(check_iso_date)
 
 # Invitation schemas
 class InvitationCreate(BaseModel):

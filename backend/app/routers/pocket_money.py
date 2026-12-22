@@ -35,6 +35,7 @@ def compute_pocket_money_summary(user_id: str):
     
     # Calculate expenses that deduct from the active pocket money box
     total_spent = 0.0
+    earliest_start = None
     if active_deposits:
         # Earliest start date among active deposits
         earliest_start = min(d.get("start_date") or today_str for d in active_deposits)
@@ -44,7 +45,7 @@ def compute_pocket_money_summary(user_id: str):
             {"$match": {
                 "user_id": user_id,
                 "date": {"$gte": earliest_start, "$lte": today_str},
-                "category": {"$ne": "Rent"}
+                "category": {"$nin": ["Rent", "rent", "RENT"]}
             }},
             {"$group": {"_id": None, "total": {"$sum": "$amount"}}}
         ]
@@ -59,6 +60,7 @@ def compute_pocket_money_summary(user_id: str):
         "total_active_deposited": total_active_deposited,
         "total_waiting_deposited": total_waiting_deposited,
         "total_spent": total_spent,
+        "spent_since": earliest_start,
         "is_over_budget": available_balance < 0,
         "active_count": len(active_deposits),
         "waiting_count": len(waiting_deposits),
@@ -82,10 +84,9 @@ def get_pocket_money_box(current_user: dict = Depends(get_current_user)):
 @router.post("")
 def add_pocket_money(item: PocketMoneyCreate, current_user: dict = Depends(get_current_user)):
     pm_col = get_collection("pocket_money")
-    budgets_col = get_collection("budgets")
     
     today_str = date.today().strftime("%Y-%m-%d")
-    start_date = item.start_date.strip() if item.start_date and item.start_date.strip() else today_str
+    start_date = item.start_date or today_str
     
     doc = {
         "user_id": current_user["id"],
@@ -99,23 +100,6 @@ def add_pocket_money(item: PocketMoneyCreate, current_user: dict = Depends(get_c
     res = pm_col.insert_one(doc)
     doc["_id"] = res.inserted_id
     
-    # Also sync with Weekly Allowance in budgets collection for backward compatibility
-    existing_budget = budgets_col.find_one({"user_id": current_user["id"], "category": "Weekly Allowance"})
-    if existing_budget:
-        budgets_col.update_one(
-            {"_id": existing_budget["_id"]},
-            {"$set": {"amount": float(item.amount), "updated_at": datetime.utcnow()}}
-        )
-    else:
-        budgets_col.insert_one({
-            "user_id": current_user["id"],
-            "category": "Weekly Allowance",
-            "amount": float(item.amount),
-            "period": "weekly",
-            "reset_day": "Monday",
-            "created_at": datetime.utcnow()
-        })
-        
     return serialize_doc(doc)
 
 @router.put("/{item_id}")
@@ -134,7 +118,7 @@ def update_pocket_money(item_id: str, item: PocketMoneyUpdate, current_user: dic
     if item.amount is not None:
         updates["amount"] = float(item.amount)
     if item.start_date is not None:
-        updates["start_date"] = item.start_date.strip()
+        updates["start_date"] = item.start_date
     if item.note is not None:
         updates["note"] = item.note.strip()
         

@@ -24,7 +24,7 @@ export default function QuickActionModal({ isOpen, onClose, onSelectAction }) {
     {
       id: 'pocket-money',
       title: 'Pocket Money',
-      description: 'Deposit allowance from parents into pocket money box',
+      description: 'Money from family, and what is left of it',
       icon: <Gift className="w-5 h-5" />,
       tile: '#4653c4',
       borderHover: 'hover:border-indigo-500/50 hover:bg-indigo-500/5',

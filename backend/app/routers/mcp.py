@@ -14,6 +14,7 @@ from app.database import get_collection
 from app.auth import JWT_SECRET, JWT_ALGORITHM, hash_api_key, API_KEY_PREFIX
 from app.utils import serialize_doc, serialize_docs
 from app.profit_tracker.service import profit_service
+from app.models import PocketMoneyCreate
 from app.routers.pocket_money import compute_pocket_money_summary
 
 router = APIRouter(tags=["MCP Server"])
@@ -677,6 +678,7 @@ def execute_mcp_tool(name: str, args: dict, user: dict) -> Any:
         ]
         categories_data = [{"category": i["_id"], "amount": i["total"], "count": i["count"]} for i in expenses_col.aggregate(pipeline_cat)]
 
+        box, _ = compute_pocket_money_summary(user_id)
         budgets_col = get_collection("budgets")
         allowance_doc = budgets_col.find_one({"user_id": user_id, "category": "Weekly Allowance"})
         allowance_info = None
@@ -699,7 +701,8 @@ def execute_mcp_tool(name: str, args: dict, user: dict) -> Any:
             "current_month_spending": month_total,
             "today_spending": today_total,
             "category_distribution": categories_data,
-            "weekly_pocket_money": allowance_info
+            "weekly_pocket_money": allowance_info,
+            "pocket_money_box": box if box["total_deposits_count"] else None
         }
 
     # 7. list_budgets
@@ -727,54 +730,35 @@ def execute_mcp_tool(name: str, args: dict, user: dict) -> Any:
     # 8b. manage_allowance
     if name == "manage_allowance":
         pm_col = get_collection("pocket_money")
-        budgets_col = get_collection("budgets")
         action = args.get("action", "get")
         today_str = datetime.now().strftime("%Y-%m-%d")
 
         if action in ["add", "set", "deposit"]:
             if "amount" not in args or args["amount"] is None:
                 raise Exception("'amount' is required when depositing pocket money")
-            amt = float(args["amount"])
-            start_date = (args.get("start_date") or args.get("date") or today_str).strip()
-            note = args.get("notes") or args.get("note") or "From Parent"
+            deposit = PocketMoneyCreate(
+                amount=args["amount"],
+                start_date=args.get("start_date") or args.get("date"),
+                note=args.get("notes") or args.get("note") or "From Parent"
+            )
 
             new_deposit = {
                 "user_id": user_id,
                 "user_email": user["email"],
-                "amount": amt,
-                "start_date": start_date,
-                "note": note,
+                "amount": deposit.amount,
+                "start_date": deposit.start_date or today_str,
+                "note": deposit.note,
                 "created_at": datetime.utcnow()
             }
             res = pm_col.insert_one(new_deposit)
             new_deposit["_id"] = res.inserted_id
 
-            # Sync with Weekly Allowance in budgets for compatibility
-            existing = budgets_col.find_one({"user_id": user_id, "category": "Weekly Allowance"})
-            if existing:
-                budgets_col.update_one(
-                    {"_id": existing["_id"]},
-                    {"$set": {"amount": amt, "notes": note, "updated_at": datetime.utcnow()}}
-                )
-            else:
-                budgets_col.insert_one({
-                    "user_id": user_id,
-                    "category": "Weekly Allowance",
-                    "amount": amt,
-                    "period": "weekly",
-                    "reset_day": "Monday",
-                    "notes": note,
-                    "created_at": datetime.utcnow()
-                })
-
         elif action == "delete":
             dep_id = args.get("deposit_id") or args.get("id")
             if not dep_id:
                 raise Exception("'deposit_id' is required for deleting a deposit")
-            try:
-                pm_col.delete_one({"_id": ObjectId(dep_id), "user_id": user_id})
-            except Exception:
-                pass
+            if not ObjectId.is_valid(dep_id) or pm_col.delete_one({"_id": ObjectId(dep_id), "user_id": user_id}).deleted_count == 0:
+                raise Exception("No pocket money deposit found with that deposit_id")
 
         # Calculate live box summary
         summary, deposits = compute_pocket_money_summary(user_id)

@@ -4,6 +4,7 @@ import { API_BASE, fetchWithAuth } from '../api';
 import AppDownloadBanner from './AppDownloadBanner';
 import CategoryIcon, { categoryStyle } from './CategoryIcon';
 import AnimatedAmount from './AnimatedAmount';
+import PocketMoneyCard from './PocketMoneyCard';
 import {
   Calendar,
   Info,
@@ -31,14 +32,11 @@ import {
   Trash2
 } from 'lucide-react';
 
-export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
+export default function Dashboard({ onOpenPocketMoneyModal, onOpenPocketMoneyHistory }) {
   const {
     user,
     expenses,
     budgets,
-    setBudgets,
-    pocketMoneyData,
-    refreshPocketMoney,
     dailyProfits,
     profitSummary,
     settings,
@@ -52,14 +50,6 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [weekOffset, setWeekOffset] = useState(0);
   const [catMonthOffset, setCatMonthOffset] = useState(0);
-
-  // Pocket Money Box states
-  const [isAllowanceModalOpen, setIsAllowanceModalOpen] = useState(false);
-  const [isBoxHistoryOpen, setIsBoxHistoryOpen] = useState(false);
-  const [allowanceInput, setAllowanceInput] = useState('');
-  const [allowanceStartDate, setAllowanceStartDate] = useState(new Date().toISOString().split('T')[0]);
-  const [allowanceNote, setAllowanceNote] = useState('From Dad');
-  const [isSavingAllowance, setIsSavingAllowance] = useState(false);
 
   // Admin stats & users state
   const [adminStats, setAdminStats] = useState(null);
@@ -126,20 +116,6 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
   const todayProfitRecord = (dailyProfits || []).find(p => p.date === todayStr);
   const todayProfit = todayProfitRecord ? todayProfitRecord.amount : 0;
 
-  // Pocket Money Box Data
-  const pmSummary = pocketMoneyData?.summary || {
-    available_balance: 0,
-    total_active_deposited: 0,
-    total_waiting_deposited: 0,
-    total_spent: 0,
-    active_count: 0,
-    waiting_count: 0
-  };
-  const pmDeposits = pocketMoneyData?.deposits || [];
-  const hasBoxData = pmDeposits.length > 0;
-
-  // Weekly Pocket Money / Allowance from Parents Math (Fallback for legacy budget)
-  const weeklyAllowanceBudget = budgets.find(b => b.category === 'Weekly Allowance' || b.category === 'Pocket Money');
   const dayOfWeek = (d.getDay() + 6) % 7; // 0 = Mon, 6 = Sun
   const mondayDate = new Date(d);
   mondayDate.setDate(d.getDate() - dayOfWeek);
@@ -147,57 +123,6 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
 
   const currentWeekExpenses = nonRentExpenses.filter(e => e.date && e.date >= mondayStr && e.date <= todayStr);
   const currentWeekSpent = currentWeekExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
-
-  const activeAllowanceAmount = hasBoxData ? pmSummary.total_active_deposited : (weeklyAllowanceBudget ? weeklyAllowanceBudget.amount : 0);
-  const activeSpentAmount = hasBoxData ? pmSummary.total_spent : currentWeekSpent;
-  const remainingAllowance = hasBoxData ? pmSummary.available_balance : (activeAllowanceAmount - activeSpentAmount);
-  const isAllowanceOver = remainingAllowance < 0;
-  const waitingAllowanceAmount = pmSummary.total_waiting_deposited || 0;
-  const daysRemainingInWeek = Math.max(1, 7 - dayOfWeek);
-  const safeDailyAllowanceSpend = remainingAllowance > 0 ? Math.round(remainingAllowance / daysRemainingInWeek) : 0;
-  const allowanceUsedPct = activeAllowanceAmount > 0 ? Math.round((activeSpentAmount / activeAllowanceAmount) * 100) : 0;
-
-  const handleSaveAllowance = async (e) => {
-    e.preventDefault();
-    if (!allowanceInput || isNaN(parseFloat(allowanceInput))) return;
-    setIsSavingAllowance(true);
-    try {
-      const res = await fetchWithAuth(`${API_BASE}/pocket-money`, {
-        method: 'POST',
-        body: JSON.stringify({
-          amount: parseFloat(allowanceInput),
-          start_date: allowanceStartDate || new Date().toISOString().split('T')[0],
-          note: allowanceNote || 'From Parent'
-        })
-      });
-      if (res.ok) {
-        setIsAllowanceModalOpen(false);
-        setAllowanceInput('');
-        if (refreshPocketMoney) await refreshPocketMoney();
-        const bRes = await fetchWithAuth(`${API_BASE}/budgets`);
-        if (bRes.ok && setBudgets) {
-          setBudgets(await bRes.json());
-        }
-      }
-    } catch (err) {
-      console.error('Error saving pocket money:', err);
-    } finally {
-      setIsSavingAllowance(false);
-    }
-  };
-
-  const handleDeletePocketMoney = async (depositId) => {
-    try {
-      const res = await fetchWithAuth(`${API_BASE}/pocket-money/${depositId}`, {
-        method: 'DELETE'
-      });
-      if (res.ok) {
-        if (refreshPocketMoney) await refreshPocketMoney();
-      }
-    } catch (err) {
-      console.error('Error deleting pocket money:', err);
-    }
-  };
 
   // Category Breakdown Navigation Math (Navigable Month)
   const targetCatDate = new Date(d.getFullYear(), d.getMonth() + catMonthOffset, 1);
@@ -461,6 +386,8 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
               </div>
             </div>
           </div>
+
+          <PocketMoneyCard onAdd={onOpenPocketMoneyModal} onOpenHistory={onOpenPocketMoneyHistory} />
 
           {/* Latest entries */}
           {recentExpenses.length > 0 && (
@@ -997,199 +924,6 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Add Pocket Money Modal */}
-      {isAllowanceModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4" onClick={() => setIsAllowanceModalOpen(false)}>
-          <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="glass-modal w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 border border-slate-200 dark:border-night-line shadow-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="section-title !text-base">
-                <Gift className="w-5 h-5 text-indigo-500" />
-                <span>Add pocket money</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsAllowanceModalOpen(false)}
-                aria-label="Close"
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors duration-150 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-night-control/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-xs text-content-muted dark:text-slate-400">
-              Deposit pocket money into your box. Choose the date from which this money should be utilized.
-            </p>
-            <form onSubmit={handleSaveAllowance} className="space-y-3.5">
-              <div>
-                <label className="form-label">
-                  Amount ({settings.currency})
-                </label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  step="any"
-                  required
-                  placeholder="e.g. 1000"
-                  value={allowanceInput}
-                  onChange={(e) => setAllowanceInput(e.target.value)}
-                  className="form-input tabular-nums"
-                />
-              </div>
-
-              <div>
-                <label className="form-label">
-                  Utilize from date
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={allowanceStartDate}
-                  onChange={(e) => setAllowanceStartDate(e.target.value)}
-                  className="form-input tabular-nums"
-                />
-                <p className="text-[11px] mt-1.5">
-                  {allowanceStartDate === todayStr ? (
-                    <span className="text-emerald-600 dark:text-emerald-400 font-medium">Active today — starts deducting from today's expenses.</span>
-                  ) : allowanceStartDate < todayStr ? (
-                    <span className="text-indigo-600 dark:text-indigo-400 font-medium">Past date — immediately deducts expenses incurred since {allowanceStartDate}.</span>
-                  ) : (
-                    <span className="text-amber-600 dark:text-amber-400 font-medium">Future date — sits in the box as waiting until {allowanceStartDate}.</span>
-                  )}
-                </p>
-              </div>
-
-              <div>
-                <label className="form-label">
-                  Note / source
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. From Dad, Festival allowance"
-                  value={allowanceNote}
-                  onChange={(e) => setAllowanceNote(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSavingAllowance}
-                className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-medium text-xs rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
-              >
-                {isSavingAllowance ? 'Depositing…' : 'Deposit to pocket money box'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Pocket Money Box History Modal */}
-      {isBoxHistoryOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4" onClick={() => setIsBoxHistoryOpen(false)}>
-          <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="glass-modal w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 border border-slate-200 dark:border-night-line shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Inbox className="w-5 h-5 text-indigo-500" />
-                <h3 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">
-                  Pocket money box history
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsBoxHistoryOpen(false)}
-                aria-label="Close"
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors duration-150 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-night-control/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Quick summary header inside modal */}
-            <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-night-control p-3 rounded-xl border border-border-subtle dark:border-night-active text-center">
-              <div>
-                <span className="text-[11px] font-medium text-content-muted dark:text-slate-500 block">Active</span>
-                <span className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
-                  {settings.currency}{activeAllowanceAmount.toLocaleString()}
-                </span>
-              </div>
-              <div>
-                <span className="text-[11px] font-medium text-content-muted dark:text-slate-500 block">Spent</span>
-                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
-                  {settings.currency}{activeSpentAmount.toLocaleString()}
-                </span>
-              </div>
-              <div>
-                <span className="text-[11px] font-medium text-content-muted dark:text-slate-500 block">Available</span>
-                <span className={`text-sm font-semibold tabular-nums ${isAllowanceOver ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                  {isAllowanceOver ? `-${settings.currency}${Math.abs(remainingAllowance).toLocaleString()}` : `${settings.currency}${remainingAllowance.toLocaleString()}`}
-                </span>
-              </div>
-            </div>
-
-            <div className="overflow-y-auto space-y-2.5 flex-1 pr-1">
-              {pmDeposits.length === 0 ? (
-                <div className="text-center py-6 text-xs text-content-muted dark:text-slate-500">
-                  No pocket money deposits recorded yet.
-                </div>
-              ) : (
-                pmDeposits.map((dep) => {
-                  const isWaiting = dep.start_date > todayStr;
-                  return (
-                    <div
-                      key={dep._id || dep.id}
-                      className="p-3 bg-white dark:bg-night-control border border-border-subtle dark:border-night-active rounded-xl flex items-center justify-between gap-3 hover:border-indigo-400/50 transition-colors duration-150"
-                    >
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
-                            {settings.currency}{Number(dep.amount).toLocaleString()}
-                          </span>
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${
-                            isWaiting
-                              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
-                              : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                          }`}>
-                            {isWaiting ? <Clock className="w-2.5 h-2.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>}
-                            {isWaiting ? 'Waiting' : 'Active'}
-                          </span>
-                        </div>
-                        <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                          {dep.note || 'From parent'}
-                        </p>
-                        <p className="text-[11px] text-content-muted dark:text-slate-500">
-                          Utilize from: <strong className="text-slate-600 dark:text-slate-300 font-medium tabular-nums">{dep.start_date}</strong>
-                        </p>
-                      </div>
-
-                      <button
-                        onClick={() => handleDeletePocketMoney(dep._id || dep.id)}
-                        title="Delete deposit"
-                        aria-label="Delete deposit"
-                        className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            <button
-              onClick={() => {
-                setIsBoxHistoryOpen(false);
-                setAllowanceInput('');
-                setAllowanceStartDate(new Date().toISOString().split('T')[0]);
-                setAllowanceNote('From Dad');
-                setIsAllowanceModalOpen(true);
-              }}
-              className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg transition-colors duration-150 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
-            >
-              <Plus className="w-4 h-4" /> Add another deposit
-            </button>
           </div>
         </div>
       )}

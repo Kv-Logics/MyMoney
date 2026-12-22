@@ -76,7 +76,6 @@ export function AppProvider({ children }) {
   const [sharedByList, setSharedByList] = useState(cachedData.sharedByList || []);
   const [auditLogs, setAuditLogs] = useState(cachedData.auditLogs || []);
   const [pocketMoneyData, setPocketMoneyData] = useState(cachedData.pocketMoneyData || {
-    summary: { available_balance: 0, total_active_deposited: 0, total_waiting_deposited: 0, total_spent: 0, waiting_count: 0, active_count: 0 },
     deposits: []
   });
 
@@ -128,11 +127,11 @@ export function AppProvider({ children }) {
         { _id: 'g2', title: 'Travel & Metro Card', amount: 200, category: 'Travel', payment_method: 'Cash', date: todayStr }
       ];
       const mockBudgets = [
-        { _id: 'gb1', category: 'Overall', amount: 5000, period: 'monthly' },
-        { _id: 'gb2', category: 'Weekly Allowance', amount: 1500, period: 'weekly', reset_day: 'Monday' }
+        { _id: 'gb1', category: 'Overall', amount: 5000, period: 'monthly' }
       ];
       setExpenses(mockExpenses);
       setBudgets(mockBudgets);
+      setPocketMoneyData({ deposits: [{ id: 'gp1', amount: 2000, start_date: todayStr, note: 'From Dad' }] });
       setDailyProfits([{ date: todayStr, amount: 350, note: 'Freelance earnings' }]);
       setProfitSummary({ total_profit: 350, profitable_days: 1, loss_days: 0, average_daily_profit: 350 });
       return;
@@ -516,6 +515,7 @@ export function AppProvider({ children }) {
     setDailyProfits([]);
     setProfitSummary(null);
     setTasks([]);
+    setPocketMoneyData({ deposits: [] });
     setSharingList([]);
     setAuditLogs([]);
 

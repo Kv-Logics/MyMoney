@@ -21,6 +21,7 @@ import McpGuideModal from './components/McpGuideModal';
 import ExpenseModal from './components/ExpenseModal';
 import QuickActionModal from './components/QuickActionModal';
 import PocketMoneyModal from './components/PocketMoneyModal';
+import PocketMoneyHistory from './components/PocketMoneyHistory';
 import AutoUpdateChecker from './components/AutoUpdateChecker';
 import ResetPasswordStandalone from './components/ResetPasswordStandalone';
 import SuperAdminPage from './components/SuperAdminPage';
@@ -34,7 +35,9 @@ function MainContent() {
   const [profitModalData, setProfitModalData] = useState(null);
   const [isMcpModalOpen, setIsMcpModalOpen] = useState(false);
   const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
-  const [isPocketMoneyModalOpen, setIsPocketMoneyModalOpen] = useState(false);
+  // null when closed, {} for a new deposit, { deposit } when editing one
+  const [pocketMoneyForm, setPocketMoneyForm] = useState(null);
+  const [isPocketMoneyHistoryOpen, setIsPocketMoneyHistoryOpen] = useState(false);
 
   useEffect(() => {
     initCapacitor({
@@ -44,8 +47,12 @@ function MainContent() {
           setIsQuickActionOpen(false);
           return true;
         }
-        if (isPocketMoneyModalOpen) {
-          setIsPocketMoneyModalOpen(false);
+        if (pocketMoneyForm) {
+          setPocketMoneyForm(null);
+          return true;
+        }
+        if (isPocketMoneyHistoryOpen) {
+          setIsPocketMoneyHistoryOpen(false);
           return true;
         }
         if (isExpenseModalOpen) {
@@ -71,7 +78,7 @@ function MainContent() {
         return false;
       }
     });
-  }, [theme, isQuickActionOpen, isPocketMoneyModalOpen, isExpenseModalOpen, isProfitModalOpen, isMcpModalOpen, isMobileMenuOpen, activeTab]);
+  }, [theme, isQuickActionOpen, pocketMoneyForm, isPocketMoneyHistoryOpen, isExpenseModalOpen, isProfitModalOpen, isMcpModalOpen, isMobileMenuOpen, activeTab]);
 
   const mainRef = useRef(null);
   useEffect(() => {
@@ -98,7 +105,7 @@ function MainContent() {
     } else if (actionId === 'profit') {
       handleOpenProfitModal(null);
     } else if (actionId === 'pocket-money') {
-      setIsPocketMoneyModalOpen(true);
+      setPocketMoneyForm({});
     }
   };
 
@@ -133,10 +140,8 @@ function MainContent() {
           <div key={activeTab} className="page-enter space-y-4 md:space-y-6">
           {activeTab === 'dashboard' && (
             <Dashboard
-              onOpenExpenseModal={() => handleOpenExpenseModal(null)}
-              onOpenProfitModal={() => handleOpenProfitModal(null)}
-              onOpenPocketMoneyModal={() => setIsPocketMoneyModalOpen(true)}
-              onOpenQuickActions={() => setIsQuickActionOpen(true)}
+              onOpenPocketMoneyModal={() => setPocketMoneyForm({})}
+              onOpenPocketMoneyHistory={() => setIsPocketMoneyHistoryOpen(true)}
             />
           )}
 
@@ -174,11 +179,16 @@ function MainContent() {
         onSelectAction={handleSelectQuickAction}
       />
 
-      {/* Pocket Money Modal */}
-      <PocketMoneyModal
-        isOpen={isPocketMoneyModalOpen}
-        onClose={() => setIsPocketMoneyModalOpen(false)}
-      />
+      {isPocketMoneyHistoryOpen && (
+        <PocketMoneyHistory
+          onClose={() => setIsPocketMoneyHistoryOpen(false)}
+          onAdd={() => setPocketMoneyForm({})}
+          onEdit={(deposit) => setPocketMoneyForm({ deposit })}
+        />
+      )}
+      {pocketMoneyForm && (
+        <PocketMoneyModal deposit={pocketMoneyForm.deposit} onClose={() => setPocketMoneyForm(null)} />
+      )}
 
       {/* Custom Confirmation & Reusable Dialog Modals */}
       <ConfirmModal />
