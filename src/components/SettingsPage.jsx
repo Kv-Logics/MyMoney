@@ -191,7 +191,7 @@ export default function SettingsPage() {
     if (!status) return null;
     const tone =
       status.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30'
-      : status.type === 'loading' ? 'bg-slate-50 text-slate-700 border-border-subtle dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700'
+      : status.type === 'loading' ? 'bg-slate-50 text-slate-700 border-border-subtle dark:bg-night-control/60 dark:text-slate-300 dark:border-night-active'
       : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30';
     return (
       <div className={`px-3 py-2 rounded-lg text-xs border ${tone}`}>
@@ -208,7 +208,7 @@ export default function SettingsPage() {
         <div className="space-y-6">
           {/* Configuration */}
           <section className="app-card">
-            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line">
               <h3 className="section-title">Configuration</h3>
               <p className="section-description">Currency and time-zone preferences used across the app.</p>
             </header>
@@ -237,7 +237,7 @@ export default function SettingsPage() {
 
           {/* Developer & MCP API Keys */}
           <section className="app-card">
-            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="section-title">
@@ -260,7 +260,7 @@ export default function SettingsPage() {
                   <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" /> New key generated — copy now, shown once.
                   </span>
-                  <div className="flex items-center justify-between bg-slate-900 dark:bg-[#0b0c0e] text-slate-100 px-3 py-2 rounded-md font-mono text-[11px]">
+                  <div className="flex items-center justify-between bg-slate-900 dark:bg-night text-slate-100 px-3 py-2 rounded-md font-mono text-[11px]">
                     <span className="truncate pr-2">{newGeneratedKey}</span>
                     <button
                       type="button"
@@ -279,7 +279,7 @@ export default function SettingsPage() {
               )}
 
               {apiKeyInfo?.is_active ? (
-                <div className="p-3 bg-slate-50 dark:bg-[#1a1b1f] rounded-lg border border-border-subtle dark:border-[#2a2c31] text-xs space-y-2">
+                <div className="p-3 bg-slate-50 dark:bg-night-control rounded-lg border border-border-subtle dark:border-night-active text-xs space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-[11px] font-medium text-slate-800 dark:text-slate-100 tabular-nums">{apiKeyInfo.prefix}••••••••</span>
@@ -317,7 +317,7 @@ export default function SettingsPage() {
 
           {/* Daily reminders */}
           <section className="app-card">
-            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line">
               <h3 className="section-title">
                 <Shield className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                 <span>Daily reminders</span>
@@ -396,7 +396,7 @@ export default function SettingsPage() {
         <div className="space-y-6">
           {/* Change password */}
           <section className="app-card">
-            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+            <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line">
               <h3 className="section-title">
                 <Key className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                 <span>Change account password</span>
@@ -454,7 +454,7 @@ export default function SettingsPage() {
             <>
               {/* Admin notification tester */}
               <section className="app-card">
-                <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+                <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="section-title">
@@ -465,7 +465,7 @@ export default function SettingsPage() {
                         Verify that system notifications appear in this browser.
                       </p>
                     </div>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 shrink-0">
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 dark:bg-night-control dark:text-slate-400 shrink-0">
                       Admin only
                     </span>
                   </div>
@@ -538,7 +538,7 @@ export default function SettingsPage() {
                           setIsTestingNotif(false);
                         }
                       }}
-                      className="py-2 px-3 bg-white dark:bg-[#1a1b1f] border border-border-subtle dark:border-[#2a2c31] hover:border-slate-400 dark:hover:border-slate-600 text-slate-800 dark:text-slate-100 font-medium text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:opacity-50"
+                      className="py-2 px-3 bg-white dark:bg-night-control border border-border-subtle dark:border-night-active hover:border-slate-400 dark:hover:border-slate-600 text-slate-800 dark:text-slate-100 font-medium text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:opacity-50"
                     >
                       <Bell className="w-4 h-4" /> Trigger browser alert
                     </button>
@@ -578,7 +578,7 @@ export default function SettingsPage() {
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-border-subtle dark:border-slate-800 text-[11px] text-content-muted dark:text-slate-500">
+                  <div className="flex items-center justify-between pt-3 border-t border-border-subtle dark:border-night-line text-[11px] text-content-muted dark:text-slate-500">
                     <span>Permission: <strong className="text-slate-700 dark:text-slate-300 font-mono font-medium">{typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'}</strong></span>
                     <span>WebPush: <strong className="text-emerald-600 dark:text-emerald-400 font-mono font-medium">Ready</strong></span>
                   </div>
@@ -587,7 +587,7 @@ export default function SettingsPage() {
 
               {/* Admin User Management */}
               <section className="app-card">
-                <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+                <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="section-title">
@@ -598,7 +598,7 @@ export default function SettingsPage() {
                     </div>
                     <a
                       href="/sadmin"
-                      className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-[11px] rounded-md transition-colors duration-150 flex items-center gap-1 shrink-0"
+                      className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-night-control dark:hover:bg-night-active text-slate-700 dark:text-slate-300 font-medium text-[11px] rounded-md transition-colors duration-150 flex items-center gap-1 shrink-0"
                     >
                       Open /sadmin →
                     </a>
@@ -670,15 +670,15 @@ export default function SettingsPage() {
 
       {/* App Version & GitHub Releases Auto-Update */}
       <section className="app-card">
-        <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-night-control flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
               <ArrowUpCircle className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="section-title">App updates & releases</h3>
-                <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-mono font-medium px-2 py-0.5 rounded-md tabular-nums">
+                <span className="text-[10px] bg-slate-100 dark:bg-night-control text-slate-600 dark:text-slate-400 font-mono font-medium px-2 py-0.5 rounded-md tabular-nums">
                   v{installedVersion}
                 </span>
               </div>
@@ -703,7 +703,7 @@ export default function SettingsPage() {
             updateStatus.type === 'update-available'
               ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-200'
               : updateStatus.type === 'up-to-date'
-              ? 'bg-slate-50 dark:bg-slate-800/60 border-border-subtle dark:border-slate-700 text-slate-700 dark:text-slate-300'
+              ? 'bg-slate-50 dark:bg-night-control/60 border-border-subtle dark:border-night-active text-slate-700 dark:text-slate-300'
               : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
           }`}>
             <div className="flex items-center justify-between gap-3">
@@ -814,7 +814,7 @@ export default function SettingsPage() {
                     setDeleteConfirmText('');
                     setDeleteStatus(null);
                   }}
-                  className="py-2 px-3 bg-white dark:bg-[#1a1b1f] border border-border-subtle dark:border-[#2a2c31] hover:border-slate-400 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300 font-medium text-xs rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+                  className="py-2 px-3 bg-white dark:bg-night-control border border-border-subtle dark:border-night-active hover:border-slate-400 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300 font-medium text-xs rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
                 >
                   Cancel
                 </button>

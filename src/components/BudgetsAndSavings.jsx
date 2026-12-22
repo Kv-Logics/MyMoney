@@ -177,8 +177,8 @@ export default function BudgetsAndSavings() {
           <div>
             <div className="flex items-center gap-2">
               <PieChart className="w-5 h-5 text-emerald-500" />
-              <h3 className="text-sm font-extrabold text-slate-800 dark:text-white uppercase tracking-wider">
-                EXPENSE CATEGORY BUDGETS
+              <h3 className="section-title">
+                Category budgets
               </h3>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -188,7 +188,7 @@ export default function BudgetsAndSavings() {
 
           <button
             onClick={() => handleOpenBudgetModal(null)}
-            className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 transition"
+            className="btn-primary shrink-0"
           >
             <Plus className="w-4 h-4" /> Set Category Budget
           </button>
@@ -200,13 +200,13 @@ export default function BudgetsAndSavings() {
             <div className="flex items-start justify-between">
               <div>
                 <h4 className="text-base font-bold text-slate-800 dark:text-white">Overall Budget</h4>
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">MONTHLY LIMIT</span>
+                <span className="text-xs text-content-muted dark:text-slate-400">Monthly limit</span>
               </div>
               <div className="text-right">
-                <span className="text-sm font-extrabold text-slate-800 dark:text-white">
+                <span className="text-sm font-semibold text-slate-800 dark:text-white">
                   {overallBudget ? `${settings.currency}${overallBudget.amount.toLocaleString()}` : 'Not Set'}
                 </span>
-                <span className="text-[10px] text-slate-400 block">
+                <span className="text-[11px] text-slate-400 block">
                   Spent: {settings.currency}{totalMonthSpent.toLocaleString()}
                 </span>
               </div>
@@ -219,7 +219,7 @@ export default function BudgetsAndSavings() {
                   const isOver = totalMonthSpent > overallBudget.amount;
                   return (
                     <>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                      <div className="w-full bg-slate-100 dark:bg-night-control rounded-full h-1.5 overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${
                             isOver ? 'bg-rose-500' : pct > 80 ? 'bg-amber-500' : 'bg-emerald-500'
@@ -227,22 +227,22 @@ export default function BudgetsAndSavings() {
                           style={{ width: `${pct}%` }}
                         ></div>
                       </div>
-                      <div className="flex items-center justify-between text-[10px] font-bold">
+                      <div className="flex items-center justify-between text-[11px] font-bold">
                         <span className={isOver ? 'text-rose-500' : 'text-slate-500'}>{pct}% Limit Used</span>
                         <div className="flex items-center gap-2">
-                          <span className={isOver ? 'text-rose-600 font-extrabold' : 'text-emerald-600'}>
+                          <span className={isOver ? 'text-rose-600 font-semibold' : 'text-emerald-600'}>
                             {isOver ? `Over by ${settings.currency}${(totalMonthSpent - overallBudget.amount).toLocaleString()}` : 'Within Budget'}
                           </span>
                           <button
                             onClick={() => handleOpenBudgetModal(overallBudget)}
-                            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white transition"
+                            aria-label="Edit" className="icon-btn"
                             title="Edit"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleDeleteBudget(overallBudget)}
-                            className="p-1 text-slate-400 hover:text-rose-500 transition"
+                            aria-label="Delete" className="icon-btn icon-btn-danger"
                             title="Delete"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -280,36 +280,21 @@ export default function BudgetsAndSavings() {
             return (
               <div key={b.id || b._id} className="app-card space-y-3">
                 <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
+                  <div className="min-w-0">
                     <h4 className="text-base font-bold text-slate-800 dark:text-white">{b.category} Budget</h4>
-                    <button
-                      onClick={() => handleOpenBudgetModal(b)}
-                      className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-slate-400 hover:text-slate-600 dark:hover:text-white"
-                      title="Edit"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteBudget(b)}
-                      className="p-1 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded text-slate-400 hover:text-rose-500"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <span className="text-xs text-content-muted dark:text-slate-400">Monthly limit</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-sm font-extrabold text-slate-800 dark:text-white">
+                    <span className="text-sm font-semibold text-slate-800 dark:text-white">
                       {settings.currency}{b.amount.toLocaleString()}
                     </span>
-                    <span className="text-[10px] text-slate-400 block">
+                    <span className="text-[11px] text-slate-400 block">
                       Spent: {settings.currency}{spent.toLocaleString()}
                     </span>
                   </div>
                 </div>
 
-                <span className="text-[10px] text-slate-400 font-semibold uppercase block">MONTHLY LIMIT</span>
-
-                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                <div className="w-full bg-slate-100 dark:bg-night-control rounded-full h-1.5 overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       isOver ? 'bg-rose-500' : pct > 80 ? 'bg-amber-500' : 'bg-emerald-500'
@@ -318,21 +303,29 @@ export default function BudgetsAndSavings() {
                   ></div>
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] font-bold">
+                <div className="flex items-center justify-between text-[11px] font-bold">
                   <span className={isOver ? 'text-rose-500' : 'text-slate-500'}>{pct}% Limit Used</span>
-                  <span className={isOver ? 'text-rose-600 font-extrabold' : 'text-emerald-600'}>
+                  <span className={`ml-auto mr-1 ${isOver ? 'text-rose-600' : 'text-emerald-600'}`}>
                     {isOver ? `Over by ${settings.currency}${(spent - b.amount).toLocaleString()}` : 'Within Budget'}
                   </span>
+                  <div className="flex items-center -mr-3 md:mr-0">
+                    <button type="button" onClick={() => handleOpenBudgetModal(b)} aria-label={`Edit ${b.category} budget`} className="icon-btn">
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button type="button" onClick={() => handleDeleteBudget(b)} aria-label={`Delete ${b.category} budget`} className="icon-btn icon-btn-danger">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
           })}
 
           {categoryBudgets.length === 0 && (
-            <div className="app-card border-dashed border-2 border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center p-6 text-center space-y-2">
+            <div className="app-card border-dashed border-2 border-slate-200 dark:border-night-line flex flex-col items-center justify-center p-6 text-center space-y-2">
               <Target className="w-8 h-8 text-slate-300 dark:text-slate-600" />
               <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">No Category Limits Set</p>
-              <p className="text-[10px] text-slate-400">Set limits on Food, Travel, Rent or Fuel to avoid overspending.</p>
+              <p className="text-[11px] text-slate-400">Set limits on Food, Travel, Rent or Fuel to avoid overspending.</p>
               <button
                 onClick={() => handleOpenBudgetModal(null)}
                 className="mt-2 text-xs text-emerald-600 font-bold hover:underline"
@@ -345,13 +338,13 @@ export default function BudgetsAndSavings() {
       </div>
 
       {/* Section 2: Savings Goals */}
-      <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+      <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-night-line">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <PiggyBank className="w-5 h-5 text-emerald-500" />
-              <h3 className="text-sm font-extrabold text-slate-800 dark:text-white uppercase tracking-wider">
-                SAVINGS GOALS
+              <h3 className="section-title">
+                Savings goals
               </h3>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -361,7 +354,7 @@ export default function BudgetsAndSavings() {
 
           <button
             onClick={() => setIsSavingsModalOpen(true)}
-            className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 transition"
+            className="btn-primary shrink-0"
           >
             <Plus className="w-4 h-4" /> Create Savings Goal
           </button>
@@ -383,7 +376,7 @@ export default function BudgetsAndSavings() {
                         {g.title}
                         {isCompleted && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
                       </h4>
-                      <span className="text-[10px] text-slate-400 font-semibold uppercase">TARGET MILESTONE</span>
+                      <span className="text-[11px] text-slate-400 font-semibold uppercase">TARGET MILESTONE</span>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
@@ -392,14 +385,14 @@ export default function BudgetsAndSavings() {
                           setContributeAmount('');
                           setIsContributeModalOpen(true);
                         }}
-                        className="p-1 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded transition"
+                        aria-label="Add funds" className="icon-btn"
                         title="Add Contribution"
                       >
                         <ArrowUpRight className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDeleteGoal(g)}
-                        className="p-1 text-slate-400 hover:text-rose-500 rounded transition"
+                        aria-label="Delete goal" className="icon-btn icon-btn-danger"
                         title="Delete Goal"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -416,7 +409,7 @@ export default function BudgetsAndSavings() {
                     </span>
                   </div>
 
-                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-slate-100 dark:bg-night-control rounded-full h-2 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
                         isCompleted ? 'bg-emerald-500' : 'bg-indigo-500'
@@ -425,7 +418,7 @@ export default function BudgetsAndSavings() {
                     ></div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] font-bold">
+                  <div className="flex items-center justify-between text-[11px] font-bold">
                     <span className="text-slate-500">{pct}% Achieved</span>
                     <button
                       onClick={() => {
@@ -458,8 +451,8 @@ export default function BudgetsAndSavings() {
 
       {/* Set Budget Modal */}
       {isBudgetModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="glass-modal max-w-md w-full rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+        <div className="sheet-backdrop">
+          <div className="glass-modal sheet sm:max-w-md">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-800 dark:text-white">
                 {editingBudgetId ? 'Edit Budget Limit' : 'Set Category Budget'}
@@ -470,30 +463,30 @@ export default function BudgetsAndSavings() {
             </div>
             <form onSubmit={handleSaveBudget} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Category</label>
+                <label className="form-label">Category</label>
                 <select
                   value={budgetCategory}
                   onChange={(e) => setBudgetCategory(e.target.value)}
                   disabled={!!editingBudgetId}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white"
+                  className="form-input"
                 >
                   <option value="Overall">Overall Budget</option>
                   {categories.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Monthly Limit ({settings.currency})</label>
+                <label className="form-label">Monthly Limit ({settings.currency})</label>
                 <input
-                  type="number"
+                  type="number" inputMode="decimal"
                   step="any"
                   required
                   placeholder="e.g. 5000"
                   value={budgetAmount}
                   onChange={(e) => setBudgetAmount(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white"
+                  className="form-input"
                 />
               </div>
-              <button type="submit" className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl transition shadow-md">
+              <button type="submit" className="btn-primary w-full">
                 Save Budget Limit
               </button>
             </form>
@@ -503,8 +496,8 @@ export default function BudgetsAndSavings() {
 
       {/* Create Savings Goal Modal */}
       {isSavingsModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="glass-modal max-w-md w-full rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+        <div className="sheet-backdrop">
+          <div className="glass-modal sheet sm:max-w-md">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-800 dark:text-white">New Savings Goal</h3>
               <button onClick={() => setIsSavingsModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white">
@@ -513,40 +506,40 @@ export default function BudgetsAndSavings() {
             </div>
             <form onSubmit={handleSaveGoal} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Goal Title</label>
+                <label className="form-label">Goal Title</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Vacation Trip, Emergency Fund"
                   value={goalTitle}
                   onChange={(e) => setGoalTitle(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white"
+                  className="form-input"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Target Amount ({settings.currency})</label>
+                <label className="form-label">Target Amount ({settings.currency})</label>
                 <input
-                  type="number"
+                  type="number" inputMode="decimal"
                   step="any"
                   required
                   placeholder="e.g. 50000"
                   value={targetAmount}
                   onChange={(e) => setTargetAmount(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white"
+                  className="form-input"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Initial Saved Amount ({settings.currency})</label>
+                <label className="form-label">Initial Saved Amount ({settings.currency})</label>
                 <input
-                  type="number"
+                  type="number" inputMode="decimal"
                   step="any"
                   placeholder="0"
                   value={initialSaved}
                   onChange={(e) => setInitialSaved(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white"
+                  className="form-input"
                 />
               </div>
-              <button type="submit" className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl transition shadow-md">
+              <button type="submit" className="btn-primary w-full">
                 Create Savings Goal
               </button>
             </form>
@@ -556,8 +549,8 @@ export default function BudgetsAndSavings() {
 
       {/* Add Contribution Modal */}
       {isContributeModalOpen && selectedGoal && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="glass-modal max-w-sm w-full rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+        <div className="sheet-backdrop">
+          <div className="glass-modal sheet sm:max-w-sm">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-800 dark:text-white">Add Contribution</h3>
               <button onClick={() => setIsContributeModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white">
@@ -569,18 +562,18 @@ export default function BudgetsAndSavings() {
             </p>
             <form onSubmit={handleAddContribution} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Contribution Amount ({settings.currency})</label>
+                <label className="form-label">Contribution Amount ({settings.currency})</label>
                 <input
-                  type="number"
+                  type="number" inputMode="decimal"
                   step="any"
                   required
                   placeholder="e.g. 1000"
                   value={contributeAmount}
                   onChange={(e) => setContributeAmount(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white"
+                  className="form-input"
                 />
               </div>
-              <button type="submit" className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl transition shadow-md">
+              <button type="submit" className="btn-primary w-full">
                 Save Contribution
               </button>
             </form>

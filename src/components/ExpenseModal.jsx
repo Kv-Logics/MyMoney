@@ -98,8 +98,8 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="glass-modal max-w-lg w-full rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+      <div role="dialog" aria-modal="true" className="glass-modal w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 border border-slate-200 dark:border-night-line shadow-2xl space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-slate-800 dark:text-white">
             {initialData ? 'Modify Expense details' : 'Add New Expense'}
@@ -132,12 +132,13 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
               <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">AMOUNT (₹)</label>
               <input
                 type="number"
+                inputMode="decimal"
                 step="any"
                 required
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
@@ -149,7 +150,7 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
                 placeholder="e.g. Groceries, Coffee, Bus"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
@@ -160,7 +161,7 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 {category && !categories.some((c) => ((typeof c === 'string' ? c : c.name) || '').toLowerCase() === category.toLowerCase()) && (
                   <option key={category} value={category}>{category}</option>
@@ -177,7 +178,7 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 {paymentMethod && !availablePaymentMethods.some((p) => (p || '').toLowerCase() === paymentMethod.toLowerCase()) && (
                   <option key={paymentMethod} value={paymentMethod}>{paymentMethod}</option>
@@ -196,7 +197,7 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
@@ -207,7 +208,7 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
                 placeholder="09:00 AM"
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
@@ -219,7 +220,7 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
               placeholder="Store or City"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none"
+              className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none"
             />
           </div>
 
@@ -230,7 +231,7 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
               placeholder="e.g. Travel to college or snacks with friends"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none"
+              className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none"
             />
           </div>
 

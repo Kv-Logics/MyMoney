@@ -122,7 +122,7 @@ export default function AuthModal() {
 
   return (
     <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4">
-      <div className="glass-modal max-w-md w-full rounded-2xl p-6 sm:p-8 max-h-full overflow-y-auto border border-slate-200 dark:border-slate-800 shadow-2xl space-y-6 bg-white dark:bg-slate-900">
+      <div className="glass-modal max-w-md w-full rounded-2xl p-6 sm:p-8 max-h-full overflow-y-auto border border-slate-200 dark:border-night-line shadow-2xl space-y-6 bg-white dark:bg-night-raised">
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500 mx-auto flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
             <Wallet className="w-7 h-7" />
@@ -141,9 +141,9 @@ export default function AuthModal() {
           <div className="space-y-5">
             <GoogleSignInButton onCredential={handleGoogleCredential} disabled={isSubmitting} />
             <div className="flex items-center gap-3 text-xs text-slate-400">
-              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+              <span className="h-px flex-1 bg-slate-200 dark:bg-night-active" />
               or use your password
-              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+              <span className="h-px flex-1 bg-slate-200 dark:bg-night-active" />
             </div>
           </div>
         )}
@@ -158,7 +158,7 @@ export default function AuthModal() {
                 placeholder="kv"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
               />
             </div>
           )}
@@ -171,7 +171,7 @@ export default function AuthModal() {
               placeholder="user@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+              className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
             />
           </div>
 
@@ -188,7 +188,7 @@ export default function AuthModal() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 pr-10"
+                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 pr-10"
               />
               <button
                 type="button"
@@ -223,7 +223,7 @@ export default function AuthModal() {
 
         <button
           onClick={handleGuestLogin}
-          className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700 transition"
+          className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-night-control dark:hover:bg-night-active text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl border border-slate-200 dark:border-night-active transition"
         >
           Continue as Guest
         </button>

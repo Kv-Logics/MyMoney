@@ -311,7 +311,7 @@ export default function VoiceAgentPage() {
               )}
             </div>
 
-            <div className="border border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-4 min-h-[140px] flex flex-col justify-center">
+            <div className="border border-dashed border-slate-200 dark:border-night-line rounded-xl p-4 min-h-[140px] flex flex-col justify-center">
               {extractedDrafts.length === 0 ? (
                 <p className="text-xs text-slate-400 italic text-center">
                   No draft expenses extracted yet. Speak or type in the chat to extract expenses!
@@ -319,7 +319,7 @@ export default function VoiceAgentPage() {
               ) : (
                 <div className="w-full space-y-2 max-h-48 overflow-y-auto">
                   {extractedDrafts.map((d, idx) => (
-                    <div key={idx} className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-between text-xs border border-slate-100 dark:border-slate-700">
+                    <div key={idx} className="p-3 bg-slate-50 dark:bg-night-control rounded-xl flex items-center justify-between text-xs border border-slate-100 dark:border-night-active">
                       <div>
                         <p className="font-bold text-slate-800 dark:text-white">{d.title}</p>
                         <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
@@ -381,7 +381,7 @@ export default function VoiceAgentPage() {
               <div className={`p-3.5 rounded-2xl max-w-lg text-xs leading-relaxed ${
                 msg.sender === 'user'
                   ? 'bg-purple-600 text-white rounded-br-none'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-bl-none border border-slate-200 dark:border-slate-700'
+                  : 'bg-slate-100 dark:bg-night-control text-slate-800 dark:text-slate-200 rounded-bl-none border border-slate-200 dark:border-night-active'
               }`}>
                 {msg.text}
               </div>
@@ -412,7 +412,7 @@ export default function VoiceAgentPage() {
             value={promptInput}
             onChange={(e) => setPromptInput(e.target.value)}
             disabled={isProcessing}
-            className="flex-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-purple-500"
+            className="flex-1 bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-4 py-3 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-purple-500"
           />
           <button
             type="submit"

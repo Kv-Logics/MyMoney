@@ -133,7 +133,7 @@ export default function ReportsPage() {
     <div className="space-y-6">
       {/* Date Range Selection */}
       <section className="app-card">
-        <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800">
+        <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line">
           <h3 className="section-title">
             <Calendar className="w-4 h-4 text-slate-400 dark:text-slate-500" />
             <span>Select date range</span>
@@ -227,7 +227,7 @@ export default function ReportsPage() {
 
       {/* Expenses Log Table */}
       <section className="app-card">
-        <header className="pb-4 mb-4 border-b border-border-subtle dark:border-slate-800 flex items-center justify-between gap-3">
+        <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line flex items-center justify-between gap-3">
           <div>
             <h3 className="section-title">
               <FileText className="w-4 h-4 text-slate-400 dark:text-slate-500" />
@@ -245,7 +245,7 @@ export default function ReportsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="text-content-muted dark:text-slate-500 font-medium border-b border-border-subtle dark:border-slate-800">
+              <tr className="text-content-muted dark:text-slate-500 font-medium border-b border-border-subtle dark:border-night-line">
                 <th className="pb-2.5 font-medium">Date</th>
                 <th className="pb-2.5 font-medium">Title</th>
                 <th className="pb-2.5 font-medium">Category</th>
@@ -253,10 +253,10 @@ export default function ReportsPage() {
                 <th className="pb-2.5 font-medium text-right">Amount</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border-subtle dark:divide-slate-800">
+            <tbody className="divide-y divide-border-subtle dark:divide-night-line">
               {reportExpenses.length > 0 ? (
                 reportExpenses.map(e => (
-                  <tr key={e.id || e._id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors duration-150">
+                  <tr key={e.id || e._id} className="hover:bg-slate-50 dark:hover:bg-night-control/40 transition-colors duration-150">
                     <td className="py-2.5 text-content-muted dark:text-slate-400 tabular-nums">{e.date}</td>
                     <td className="py-2.5 font-medium text-slate-900 dark:text-white">{e.title}</td>
                     <td className="py-2.5 text-content-muted dark:text-slate-400">{e.category}</td>

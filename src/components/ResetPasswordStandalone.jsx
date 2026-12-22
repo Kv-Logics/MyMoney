@@ -35,14 +35,14 @@ export default function ResetPasswordStandalone() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors duration-200">
+    <div className="min-h-screen bg-slate-50 dark:bg-night flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors duration-200">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center mb-8">
         <h2 className="text-3xl font-extrabold text-slate-800 dark:text-white mb-2">Change Password</h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">Update your account security credentials</p>
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white dark:bg-slate-900 py-8 px-4 shadow-2xl sm:rounded-2xl sm:px-10 border border-slate-200 dark:border-slate-800">
+        <div className="bg-white dark:bg-night-raised py-8 px-4 shadow-2xl sm:rounded-2xl sm:px-10 border border-slate-200 dark:border-night-line">
           {!token ? (
             <div className="text-center space-y-4">
               <div className="p-4 bg-amber-50 dark:bg-amber-950/30 rounded-xl border border-amber-200 dark:border-amber-800">
@@ -52,7 +52,7 @@ export default function ResetPasswordStandalone() {
                 </p>
               </div>
               
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div className="p-4 bg-slate-50 dark:bg-night-control/50 rounded-xl border border-slate-200 dark:border-night-active">
                 <h3 className="text-sm font-bold text-slate-800 dark:text-white mb-2">Forgot your password?</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   If you cannot log in, please contact your System Administrator to override and reset your password for you.
@@ -70,7 +70,7 @@ export default function ResetPasswordStandalone() {
                   required
                   value={oldPassword}
                   onChange={(e) => setOldPassword(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -84,7 +84,7 @@ export default function ResetPasswordStandalone() {
                   minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 

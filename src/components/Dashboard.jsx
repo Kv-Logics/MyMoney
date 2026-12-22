@@ -304,14 +304,14 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
 
       {/* Admin Switcher Bar (if admin) */}
       {isAdmin && (
-        <div className="flex items-center justify-between bg-white dark:bg-slate-900 border border-border-subtle dark:border-slate-800 rounded-card px-4 py-2.5">
+        <div className="flex items-center justify-between bg-white dark:bg-night-raised border border-border-subtle dark:border-night-line rounded-card px-4 py-2.5">
           <span className="text-xs font-medium text-content-muted dark:text-slate-400">View mode</span>
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-lg">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-night-control/80 p-0.5 rounded-lg">
             <button
               onClick={() => setDashboardView('user')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition-colors duration-150 ${
                 dashboardView === 'user'
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                  ? 'bg-white dark:bg-night-active text-slate-900 dark:text-white shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}
             >
@@ -321,7 +321,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
               onClick={() => setDashboardView('admin')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition-colors duration-150 ${
                 dashboardView === 'admin'
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                  ? 'bg-white dark:bg-night-active text-slate-900 dark:text-white shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}
             >
@@ -333,10 +333,10 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
 
       {(!isAdmin || dashboardView === 'user') ? (
         <>
-          {/* Executive Stat Cards: Month, Week, Daywise, Budget Remaining */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            {/* 1. Month Spending */}
-            <div className="app-card stat-card !p-4 sm:!p-5 flex flex-col justify-between gap-3">
+          {/* Executive Stat Cards: Month (hero on mobile), Week, Daywise, Budget Remaining */}
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            {/* 1. Month Spending — primary figure, hero on mobile */}
+            <div className="app-card stat-card !p-4 sm:!p-5 flex flex-col justify-between gap-2 sm:gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-content-muted dark:text-slate-400">Month spend</span>
                 <div className="icon-chip w-7 h-7 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -344,7 +344,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                 </div>
               </div>
               <div>
-                <h3 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
+                <h3 className="text-3xl lg:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
                   {settings.currency}{monthTotal.toLocaleString()}
                 </h3>
                 <p className="text-xs text-content-muted dark:text-slate-500 mt-1">
@@ -353,72 +353,75 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
               </div>
             </div>
 
-            {/* 2. Week Spending */}
-            <div className="app-card stat-card !p-4 sm:!p-5 flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-content-muted dark:text-slate-400">Week spend</span>
-                <div className="icon-chip w-7 h-7 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <div>
-                <h3 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
-                  {settings.currency}{currentWeekSpent.toLocaleString()}
-                </h3>
-                <p className="text-xs text-content-muted dark:text-slate-500 mt-1">
-                  Current week
-                </p>
-              </div>
-            </div>
-
-            {/* 3. Daywise (Today's Spending) */}
-            <div className="app-card stat-card !p-4 sm:!p-5 flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-content-muted dark:text-slate-400">Today's spend</span>
-                <div className="icon-chip w-7 h-7 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                  <Info className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <div>
-                <h3 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
-                  {settings.currency}{todayTotal.toLocaleString()}
-                </h3>
-                <p className="text-xs text-content-muted dark:text-slate-500 mt-1 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Live today
-                </p>
-              </div>
-            </div>
-
-            {/* 4. Budget Remaining / Monthly Rent */}
-            <div className="app-card stat-card !p-4 sm:!p-5 flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-content-muted dark:text-slate-400">
-                  {overallBudget ? 'Budget remaining' : 'Monthly rent'}
-                </span>
-                <div className={`icon-chip w-7 h-7 ${overallBudget && isOverBudget ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
-                  {overallBudget ? <Target className="w-3.5 h-3.5" /> : <Home className="w-3.5 h-3.5" />}
-                </div>
-              </div>
-              <div>
-                <h3 className={`text-2xl font-semibold tracking-tight tabular-nums ${overallBudget && isOverBudget ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
-                  {overallBudget
-                    ? (isOverBudget ? `-${settings.currency}${Math.abs(remainingBudget).toLocaleString()}` : `${settings.currency}${remainingBudget.toLocaleString()}`)
-                    : `${settings.currency}${rentTotal.toLocaleString()}`}
-                </h3>
-                {overallBudget ? (
-                  <div className="mt-2">
-                    <div className="h-1 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ease-out ${isOverBudget ? 'bg-rose-500' : budgetUsedPct > 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                        style={{ width: `${Math.min(100, budgetUsedPct)}%` }}
-                      ></div>
-                    </div>
-                    <p className="text-xs text-content-muted dark:text-slate-500 mt-1.5 tabular-nums">{Math.round(budgetUsedPct)}% used</p>
+            {/* Secondary stats: 3-up row on mobile, dissolve into the 4-col grid at lg */}
+            <div className="grid grid-cols-3 gap-2.5 lg:contents">
+              {/* 2. Week Spending */}
+              <div className="app-card stat-card !p-3 sm:!p-5 flex flex-col justify-between gap-2 sm:gap-3">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] sm:text-xs font-medium text-content-muted dark:text-slate-400">Week spend</span>
+                  <div className="icon-chip w-7 h-7 shrink-0 bg-slate-100 dark:bg-night-control text-slate-500 dark:text-slate-400">
+                    <TrendingUp className="w-3.5 h-3.5" />
                   </div>
-                ) : (
-                  <p className="text-xs text-content-muted dark:text-slate-500 mt-1">Fixed monthly rent</p>
-                )}
+                </div>
+                <div>
+                  <h3 className="text-lg sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
+                    {settings.currency}{currentWeekSpent.toLocaleString()}
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-content-muted dark:text-slate-500 mt-1">
+                    Current week
+                  </p>
+                </div>
+              </div>
+
+              {/* 3. Daywise (Today's Spending) */}
+              <div className="app-card stat-card !p-3 sm:!p-5 flex flex-col justify-between gap-2 sm:gap-3">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] sm:text-xs font-medium text-content-muted dark:text-slate-400">Today</span>
+                  <div className="icon-chip w-7 h-7 shrink-0 bg-slate-100 dark:bg-night-control text-slate-500 dark:text-slate-400">
+                    <Info className="w-3.5 h-3.5" />
+                  </div>
+                </div>
+                <div>
+                  <h3 className="text-lg sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
+                    {settings.currency}{todayTotal.toLocaleString()}
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-content-muted dark:text-slate-500 mt-1 flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Live
+                  </p>
+                </div>
+              </div>
+
+              {/* 4. Budget Remaining / Monthly Rent */}
+              <div className="app-card stat-card !p-3 sm:!p-5 flex flex-col justify-between gap-2 sm:gap-3">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] sm:text-xs font-medium text-content-muted dark:text-slate-400">
+                    {overallBudget ? 'Budget left' : 'Rent'}
+                  </span>
+                  <div className={`icon-chip w-7 h-7 shrink-0 ${overallBudget && isOverBudget ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400' : 'bg-slate-100 dark:bg-night-control text-slate-500 dark:text-slate-400'}`}>
+                    {overallBudget ? <Target className="w-3.5 h-3.5" /> : <Home className="w-3.5 h-3.5" />}
+                  </div>
+                </div>
+                <div>
+                  <h3 className={`text-lg sm:text-2xl font-semibold tracking-tight tabular-nums ${overallBudget && isOverBudget ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
+                    {overallBudget
+                      ? (isOverBudget ? `-${settings.currency}${Math.abs(remainingBudget).toLocaleString()}` : `${settings.currency}${remainingBudget.toLocaleString()}`)
+                      : `${settings.currency}${rentTotal.toLocaleString()}`}
+                  </h3>
+                  {overallBudget ? (
+                    <div className="mt-2">
+                      <div className="h-1 w-full rounded-full bg-slate-100 dark:bg-night-control overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ease-out ${isOverBudget ? 'bg-rose-500' : budgetUsedPct > 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                          style={{ width: `${Math.min(100, budgetUsedPct)}%` }}
+                        ></div>
+                      </div>
+                      <p className="text-[11px] sm:text-xs text-content-muted dark:text-slate-500 mt-1.5 tabular-nums">{Math.round(budgetUsedPct)}% used</p>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] sm:text-xs text-content-muted dark:text-slate-500 mt-1">Monthly</p>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -438,7 +441,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
               </div>
 
               {/* Category Month Navigation Switcher */}
-              <div className="flex items-center justify-between mb-4 border-y border-border-subtle dark:border-slate-800/80 py-1.5">
+              <div className="flex items-center justify-between mb-4 border-y border-border-subtle dark:border-night-line/80 py-1.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -446,7 +449,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                     setSelectedCategory(null);
                     setCatMonthOffset((prev) => prev - 1);
                   }}
-                  className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors duration-150 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+                  className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors duration-150 rounded-md hover:bg-slate-100 dark:hover:bg-night-control/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
                   title="Previous month"
                   aria-label="Previous month"
                 >
@@ -468,7 +471,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                   className={`p-1 transition-colors duration-150 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
                     catMonthOffset >= 0
                       ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                      : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                      : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-night-control/60'
                   }`}
                   title={catMonthOffset >= 0 ? 'Current month' : 'Next month'}
                   aria-label="Next month"
@@ -517,7 +520,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
 
                 <div className="space-y-2 flex-1 min-w-[180px] max-w-[260px]">
                   {categoryBreakdown.length === 0 ? (
-                    <div className="text-center py-6 px-4 text-xs text-slate-400 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
+                    <div className="text-center py-6 px-4 text-xs text-slate-400 bg-slate-50 dark:bg-night-control/40 rounded-xl border border-dashed border-slate-200 dark:border-night-active">
                       <p className="font-semibold text-slate-500 dark:text-slate-400">No expenses this month</p>
                       <p className="text-[11px] mt-1 text-slate-400">Click &larr; to view previous months.</p>
                     </div>
@@ -535,8 +538,8 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                             isSelected
                               ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                               : isHovered
-                              ? 'bg-slate-50 dark:bg-slate-800/60'
-                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                              ? 'bg-slate-50 dark:bg-night-control/60'
+                              : 'hover:bg-slate-50 dark:hover:bg-night-control/40'
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0 pr-2">
@@ -577,14 +580,14 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between mb-4 border-y border-border-subtle dark:border-slate-800/80 py-1.5">
+                <div className="flex items-center justify-between mb-4 border-y border-border-subtle dark:border-night-line/80 py-1.5">
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedDay(null);
                       setWeekOffset((prev) => prev - 1);
                     }}
-                    className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors duration-150 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+                    className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors duration-150 rounded-md hover:bg-slate-100 dark:hover:bg-night-control/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
                     title="Previous week"
                     aria-label="Previous week"
                   >
@@ -605,7 +608,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                     className={`p-1 transition-colors duration-150 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
                       weekOffset >= 0
                         ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                        : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                        : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-night-control/60'
                     }`}
                     title={weekOffset >= 0 ? 'Current week' : 'Next week'}
                     aria-label="Next week"
@@ -622,10 +625,10 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                     return (
                       <div key={item.dateStr} className="flex-1 h-full flex flex-col items-center justify-end gap-2 group cursor-pointer" onClick={() => setSelectedDay(isSelected ? null : item.dateStr)}>
                         <div
-                          className={`relative w-full rounded-md transition-colors duration-150 flex items-end justify-center ${isSelected ? 'bg-emerald-500 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-800 group-hover:bg-emerald-400/70 dark:group-hover:bg-emerald-500/70'}`}
+                          className={`relative w-full rounded-md transition-colors duration-150 flex items-end justify-center ${isSelected ? 'bg-emerald-500 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-night-control group-hover:bg-emerald-400/70 dark:group-hover:bg-emerald-500/70'}`}
                           style={{ height: `${heightPct}%` }}
                         >
-                          <div className="absolute -top-8 bg-slate-900 dark:bg-slate-700 text-white text-[10px] font-medium px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10 shadow-md tabular-nums">
+                          <div className="absolute -top-8 bg-slate-900 dark:bg-night-active text-white text-[10px] font-medium px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10 shadow-md tabular-nums">
                             {settings.currency}{item.sum.toLocaleString()}
                           </div>
                         </div>
@@ -636,14 +639,14 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                 </div>
 
                 {selectedDay && (
-                  <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <div className="mt-4 pt-4 border-t border-slate-100 dark:border-night-line">
                     <h4 className="text-xs font-bold text-slate-800 dark:text-white mb-3">
                       Expenses for {chartData.find(d => d.dateStr === selectedDay)?.dateStr}
                     </h4>
                     <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
                       {chartData.find(d => d.dateStr === selectedDay)?.expenses.length > 0 ? (
                         chartData.find(d => d.dateStr === selectedDay).expenses.map(e => (
-                          <div key={e.id || e._id} className="flex justify-between items-center text-xs bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-lg border border-slate-100 dark:border-slate-700">
+                          <div key={e.id || e._id} className="flex justify-between items-center text-xs bg-slate-50 dark:bg-night-control/40 p-2.5 rounded-lg border border-slate-100 dark:border-night-active">
                             <div className="flex flex-col">
                               <span className="font-semibold text-slate-700 dark:text-slate-300">{e.title}</span>
                               <span className="text-[9px] text-slate-400">{e.category}</span>
@@ -652,14 +655,14 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                           </div>
                         ))
                       ) : (
-                        <p className="text-[10px] text-slate-400 text-center py-4 bg-slate-50 dark:bg-slate-800/40 rounded-lg">No expenses recorded for this day.</p>
+                        <p className="text-[10px] text-slate-400 text-center py-4 bg-slate-50 dark:bg-night-control/40 rounded-lg">No expenses recorded for this day.</p>
                       )}
                     </div>
                   </div>
                 )}
 
                 {/* Comparison Badges */}
-                <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-border-subtle dark:border-slate-800 text-xs">
+                <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-border-subtle dark:border-night-line text-xs">
                   <div>
                     <span className="text-[11px] text-content-muted dark:text-slate-500 block">Month avg / day</span>
                     <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
@@ -679,30 +682,30 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
               <div className="app-card flex flex-col justify-between">
                 <div>
                   {/* Category Header */}
-                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-border-subtle dark:border-night-line">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        className="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm"
+                        className="w-3 h-3 rounded-full shrink-0"
                         style={{ backgroundColor: selectedCategory.color }}
                       ></div>
                       <div className="min-w-0">
-                        <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider truncate">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight truncate">
                           {selectedCategory.name}
                         </h3>
-                        <span className="text-[10px] text-slate-400 font-semibold block">
+                        <span className="text-[11px] text-content-muted dark:text-slate-500 block tabular-nums">
                           {catMonthLabel} &bull; {selectedCategory.pct}% of monthly spend
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 font-extrabold rounded-lg border border-emerald-200 dark:border-emerald-800/60 shrink-0">
+                      <span className="text-xs px-2 py-0.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium rounded-md tabular-nums shrink-0">
                         {settings.currency}{selectedCategory.amount.toLocaleString()}
                       </span>
                       <button
                         type="button"
                         onClick={() => setSelectedCategory(null)}
-                        className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                        title="Close and return to Daily Spending Trend"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-night-control/60 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+                        title="Close and return to daily spending trend"
                         aria-label="Close"
                       >
                         <X className="w-4 h-4" />
@@ -712,21 +715,21 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
 
                   {/* Summary Metric Pills */}
                   <div className="grid grid-cols-3 gap-2 mb-4">
-                    <div className="bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl text-center">
-                      <span className="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Entries</span>
-                      <span className="text-sm font-extrabold text-slate-800 dark:text-white mt-0.5 block">
+                    <div className="bg-slate-50 dark:bg-night-control border border-border-subtle dark:border-night-active p-2.5 rounded-lg text-center">
+                      <span className="text-[11px] font-medium text-content-muted dark:text-slate-500 block">Entries</span>
+                      <span className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5 block tabular-nums">
                         {selectedCategoryExpenses.length}
                       </span>
                     </div>
-                    <div className="bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl text-center">
-                      <span className="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Avg / Txn</span>
-                      <span className="text-sm font-extrabold text-slate-800 dark:text-white mt-0.5 block">
+                    <div className="bg-slate-50 dark:bg-night-control border border-border-subtle dark:border-night-active p-2.5 rounded-lg text-center">
+                      <span className="text-[11px] font-medium text-content-muted dark:text-slate-500 block">Avg / txn</span>
+                      <span className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5 block tabular-nums">
                         {settings.currency}{Math.round(selectedCategory.amount / (selectedCategoryExpenses.length || 1)).toLocaleString()}
                       </span>
                     </div>
-                    <div className="bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl text-center">
-                      <span className="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Highest</span>
-                      <span className="text-sm font-extrabold text-slate-800 dark:text-white mt-0.5 block">
+                    <div className="bg-slate-50 dark:bg-night-control border border-border-subtle dark:border-night-active p-2.5 rounded-lg text-center">
+                      <span className="text-[11px] font-medium text-content-muted dark:text-slate-500 block">Highest</span>
+                      <span className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5 block tabular-nums">
                         {settings.currency}{selectedCategoryMax.toLocaleString()}
                       </span>
                     </div>
@@ -735,10 +738,10 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                   {/* Expenses List for this category */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                        Expenses Log
+                      <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300 tracking-tight">
+                        Expenses log
                       </h4>
-                      <span className="text-[10px] text-slate-400 font-medium">
+                      <span className="text-[11px] text-content-muted dark:text-slate-500 font-medium tabular-nums">
                         {selectedCategoryExpenses.length} {selectedCategoryExpenses.length === 1 ? 'item' : 'items'}
                       </span>
                     </div>
@@ -752,37 +755,37 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                           return (
                             <div
                               key={e.id || e._id}
-                              className="flex items-center justify-between text-xs bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800/80 hover:bg-slate-100/70 dark:hover:bg-slate-800 transition"
+                              className="flex items-center justify-between text-xs bg-slate-50 dark:bg-night-control/40 p-2.5 rounded-lg border border-border-subtle dark:border-night-line/80 hover:bg-slate-100/70 dark:hover:bg-night-control transition-colors duration-150"
                             >
                               <div className="min-w-0 pr-3">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-bold text-slate-800 dark:text-white truncate">
-                                    {e.title || 'Untitled Expense'}
+                                  <span className="font-medium text-slate-800 dark:text-white truncate">
+                                    {e.title || 'Untitled expense'}
                                   </span>
                                   {e.payment_method && (
-                                    <span className="text-[9px] px-1.5 py-0.5 bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold rounded shrink-0">
+                                    <span className="text-[10px] px-1.5 py-0.5 bg-slate-200/70 dark:bg-night-active text-slate-600 dark:text-slate-300 font-medium rounded shrink-0">
                                       {e.payment_method}
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
-                                  <span className="font-medium text-slate-500 dark:text-slate-400">{formattedDate}</span>
+                                <div className="flex items-center gap-2 text-[11px] text-content-muted dark:text-slate-500 mt-0.5">
+                                  <span className="font-medium tabular-nums">{formattedDate}</span>
                                   {e.description && (
                                     <>
                                       <span>&bull;</span>
-                                      <span className="truncate max-w-[150px] italic">{e.description}</span>
+                                      <span className="truncate max-w-[150px]">{e.description}</span>
                                     </>
                                   )}
                                 </div>
                               </div>
-                              <span className="font-extrabold text-slate-800 dark:text-white shrink-0 text-sm">
+                              <span className="font-semibold text-slate-900 dark:text-white shrink-0 text-sm tabular-nums">
                                 {settings.currency}{Number(e.amount || 0).toLocaleString()}
                               </span>
                             </div>
                           );
                         })
                       ) : (
-                        <p className="text-xs text-slate-400 text-center py-6 bg-slate-50 dark:bg-slate-800/40 rounded-xl">
+                        <p className="text-xs text-content-muted dark:text-slate-500 text-center py-6 bg-slate-50 dark:bg-night-control/40 rounded-lg">
                           No transactions found for this category in this month.
                         </p>
                       )}
@@ -794,10 +797,10 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                 <button
                   type="button"
                   onClick={() => setSelectedCategory(null)}
-                  className="w-full mt-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                  className="w-full mt-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 dark:bg-night-control hover:bg-slate-200/70 dark:hover:bg-night-active/70 rounded-lg transition-colors duration-150 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Back to Daily Spending Trend</span>
+                  <span>Back to daily spending trend</span>
                 </button>
               </div>
             )}
@@ -810,40 +813,40 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
           <div className="app-card space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-emerald-500" />
-                  <span>Platform Administration Overview</span>
+                <h3 className="section-title">
+                  <Shield className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                  <span>Platform administration overview</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Real-time database metrics and registered platform accounts
+                <p className="section-description">
+                  Real-time database metrics and registered platform accounts.
                 </p>
               </div>
               <button
                 onClick={loadAdminData}
                 disabled={adminLoading}
-                className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 transition"
+                className="px-3 py-1.5 bg-slate-100 dark:bg-night-control hover:bg-slate-200 dark:hover:bg-night-active text-slate-700 dark:text-slate-300 font-medium text-xs rounded-lg flex items-center gap-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${adminLoading ? 'animate-spin' : ''}`} />
                 <span>Refresh</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                <span className="text-xs text-slate-400 font-bold uppercase">TOTAL USERS</span>
-                <p className="text-2xl font-extrabold text-slate-800 dark:text-white mt-1">
-                  {adminStats?.total_users ?? adminUsers.length} Accounts
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-4 bg-slate-50 dark:bg-night-control rounded-xl border border-border-subtle dark:border-night-active">
+                <span className="text-xs text-content-muted dark:text-slate-400 font-medium">Total users</span>
+                <p className="text-2xl font-semibold text-slate-900 dark:text-white mt-1 tabular-nums">
+                  {adminStats?.total_users ?? adminUsers.length} <span className="text-sm font-normal text-content-muted dark:text-slate-500">accounts</span>
                 </p>
               </div>
-              <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                <span className="text-xs text-slate-400 font-bold uppercase">PLATFORM TRANSACTIONS</span>
-                <p className="text-2xl font-extrabold text-slate-800 dark:text-white mt-1">
-                  {adminStats?.total_expenses ?? '...'} Expenses
+              <div className="p-4 bg-slate-50 dark:bg-night-control rounded-xl border border-border-subtle dark:border-night-active">
+                <span className="text-xs text-content-muted dark:text-slate-400 font-medium">Platform transactions</span>
+                <p className="text-2xl font-semibold text-slate-900 dark:text-white mt-1 tabular-nums">
+                  {adminStats?.total_expenses ?? '…'} <span className="text-sm font-normal text-content-muted dark:text-slate-500">expenses</span>
                 </p>
               </div>
-              <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                <span className="text-xs text-slate-400 font-bold uppercase">TOTAL SPEND TRACKED</span>
-                <p className="text-2xl font-extrabold text-emerald-600 mt-1">
+              <div className="p-4 bg-slate-50 dark:bg-night-control rounded-xl border border-border-subtle dark:border-night-active">
+                <span className="text-xs text-content-muted dark:text-slate-400 font-medium">Total spend tracked</span>
+                <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
                   {settings.currency}{(adminStats?.total_amount ?? 0).toLocaleString()}
                 </p>
               </div>
@@ -854,23 +857,23 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
           <div className="app-card space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                  <Users className="w-4 h-4 text-emerald-500" />
-                  <span>REGISTERED USERS ({adminUsers.length})</span>
+                <h3 className="section-title">
+                  <Users className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                  <span>Registered users ({adminUsers.length})</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  User accounts and names registered on the platform
+                <p className="section-description">
+                  User accounts and names registered on the platform.
                 </p>
               </div>
 
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Search user name or email..."
+                  placeholder="Search name or email…"
                   value={adminUserSearch}
                   onChange={(e) => setAdminUserSearch(e.target.value)}
-                  className="pl-8 pr-3 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-white focus:outline-none w-full sm:w-64"
+                  className="form-input-sm !pl-8 w-full sm:w-64"
                 />
               </div>
             </div>
@@ -878,15 +881,15 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-bold">
-                    <th className="pb-3">User Name</th>
-                    <th className="pb-3">Email Address</th>
-                    <th className="pb-3">Role</th>
-                    <th className="pb-3">Account ID</th>
-                    <th className="pb-3 text-right">Joined</th>
+                  <tr className="border-b border-border-subtle dark:border-night-line text-content-muted dark:text-slate-500 font-medium">
+                    <th className="pb-3 font-medium">User name</th>
+                    <th className="pb-3 font-medium">Email address</th>
+                    <th className="pb-3 font-medium">Role</th>
+                    <th className="pb-3 font-medium">Account ID</th>
+                    <th className="pb-3 font-medium text-right">Joined</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-border-subtle dark:divide-night-line">
                   {adminUsers
                     .filter((u) => {
                       if (!adminUserSearch) return true;
@@ -897,29 +900,31 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                       const isMe = (u.email || '').toLowerCase() === (user?.email || '').toLowerCase();
                       const isUserAdmin = (u.email || '').toLowerCase() === 'keerthivasan.220722@gmail.com' || (u.email || '').toLowerCase() === 'a.keerthivasan7676@gmail.com';
                       return (
-                        <tr key={u.id || u._id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                          <td className="py-3 font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                            <span>{u.name || 'Anonymous User'}</span>
-                            {isMe && (
-                              <span className="text-[9px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded font-extrabold uppercase">
-                                You
-                              </span>
-                            )}
+                        <tr key={u.id || u._id} className="hover:bg-slate-50 dark:hover:bg-night-control/40 transition-colors duration-150">
+                          <td className="py-3 font-medium text-slate-800 dark:text-white">
+                            <span className="inline-flex items-center gap-2">
+                              <span>{u.name || 'Anonymous user'}</span>
+                              {isMe && (
+                                <span className="text-[10px] bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded font-medium">
+                                  You
+                                </span>
+                              )}
+                            </span>
                           </td>
                           <td className="py-3 text-slate-600 dark:text-slate-300 font-mono text-[11px]">{u.email}</td>
                           <td className="py-3">
                             {isUserAdmin ? (
-                              <span className="text-[10px] bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 font-bold px-2 py-0.5 rounded-full">
-                                Super Admin
+                              <span className="text-[10px] bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300 font-medium px-2 py-0.5 rounded-full">
+                                Super admin
                               </span>
                             ) : (
-                              <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 font-medium px-2 py-0.5 rounded-full">
+                              <span className="text-[10px] bg-slate-100 dark:bg-night-control text-slate-500 font-medium px-2 py-0.5 rounded-full">
                                 User
                               </span>
                             )}
                           </td>
-                          <td className="py-3 font-mono text-[10px] text-slate-400">{u.id || u._id}</td>
-                          <td className="py-3 text-right text-slate-400">
+                          <td className="py-3 font-mono text-[10px] text-slate-400 tabular-nums">{u.id || u._id}</td>
+                          <td className="py-3 text-right text-content-muted dark:text-slate-500 tabular-nums">
                             {u.created_at ? new Date(u.created_at).toLocaleDateString() : 'Active'}
                           </td>
                         </tr>
@@ -927,8 +932,8 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                     })}
                   {adminUsers.length === 0 && (
                     <tr>
-                      <td colSpan="5" className="py-8 text-center text-slate-400 italic">
-                        {adminLoading ? 'Loading users from database...' : 'No users found'}
+                      <td colSpan="5" className="py-8 text-center text-content-muted dark:text-slate-500">
+                        {adminLoading ? 'Loading users from database…' : 'No users found'}
                       </td>
                     </tr>
                   )}
@@ -941,81 +946,83 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
 
       {/* Add Pocket Money Modal */}
       {isAllowanceModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="glass-modal max-w-sm w-full rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4" onClick={() => setIsAllowanceModalOpen(false)}>
+          <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="glass-modal w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 border border-slate-200 dark:border-night-line shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
+              <h3 className="section-title !text-base">
                 <Gift className="w-5 h-5 text-indigo-500" />
-                <span>Add Pocket Money</span>
+                <span>Add pocket money</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setIsAllowanceModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition p-1 cursor-pointer"
+                aria-label="Close"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors duration-150 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-night-control/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-content-muted dark:text-slate-400">
               Deposit pocket money into your box. Choose the date from which this money should be utilized.
             </p>
             <form onSubmit={handleSaveAllowance} className="space-y-3.5">
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
-                  AMOUNT ({settings.currency})
+                <label className="form-label">
+                  Amount ({settings.currency})
                 </label>
                 <input
                   type="number"
+                  inputMode="decimal"
                   step="any"
                   required
                   placeholder="e.g. 1000"
                   value={allowanceInput}
                   onChange={(e) => setAllowanceInput(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="form-input tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
-                  UTILIZE FROM DATE (START DATE)
+                <label className="form-label">
+                  Utilize from date
                 </label>
                 <input
                   type="date"
                   required
                   value={allowanceStartDate}
                   onChange={(e) => setAllowanceStartDate(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="form-input tabular-nums"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[11px] mt-1.5">
                   {allowanceStartDate === todayStr ? (
-                    <span className="text-emerald-500 font-semibold">Active today: Starts deducting from today's expenses.</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-medium">Active today — starts deducting from today's expenses.</span>
                   ) : allowanceStartDate < todayStr ? (
-                    <span className="text-indigo-500 font-semibold">Past date: Immediately deducts expenses incurred since {allowanceStartDate}.</span>
+                    <span className="text-indigo-600 dark:text-indigo-400 font-medium">Past date — immediately deducts expenses incurred since {allowanceStartDate}.</span>
                   ) : (
-                    <span className="text-amber-500 font-semibold">Future date: Sits in the box as Waiting/Scheduled until {allowanceStartDate}.</span>
+                    <span className="text-amber-600 dark:text-amber-400 font-medium">Future date — sits in the box as waiting until {allowanceStartDate}.</span>
                   )}
                 </p>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
-                  NOTE / SOURCE
+                <label className="form-label">
+                  Note / source
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. From Dad, From Mom, Festival allowance"
+                  placeholder="e.g. From Dad, Festival allowance"
                   value={allowanceNote}
                   onChange={(e) => setAllowanceNote(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="form-input"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSavingAllowance}
-                className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer"
+                className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-medium text-xs rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
               >
-                {isSavingAllowance ? 'Depositing...' : 'Deposit to Pocket Money Box'}
+                {isSavingAllowance ? 'Depositing…' : 'Deposit to pocket money box'}
               </button>
             </form>
           </div>
@@ -1024,41 +1031,42 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
 
       {/* Pocket Money Box History Modal */}
       {isBoxHistoryOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="glass-modal max-w-md w-full rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4" onClick={() => setIsBoxHistoryOpen(false)}>
+          <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="glass-modal w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 border border-slate-200 dark:border-night-line shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Inbox className="w-5 h-5 text-indigo-500" />
-                <h3 className="text-base font-bold text-slate-800 dark:text-white">
-                  Pocket Money Box History
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">
+                  Pocket money box history
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsBoxHistoryOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition p-1 cursor-pointer"
+                aria-label="Close"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors duration-150 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-night-control/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Quick summary header inside modal */}
-            <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200/50 dark:border-slate-700/50 text-center">
+            <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-night-control p-3 rounded-xl border border-border-subtle dark:border-night-active text-center">
               <div>
-                <span className="text-[9px] uppercase font-bold text-slate-400 block">Active</span>
-                <span className="text-xs font-black text-slate-800 dark:text-white">
+                <span className="text-[11px] font-medium text-content-muted dark:text-slate-500 block">Active</span>
+                <span className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
                   {settings.currency}{activeAllowanceAmount.toLocaleString()}
                 </span>
               </div>
               <div>
-                <span className="text-[9px] uppercase font-bold text-slate-400 block">Spent</span>
-                <span className="text-xs font-black text-slate-700 dark:text-slate-300">
+                <span className="text-[11px] font-medium text-content-muted dark:text-slate-500 block">Spent</span>
+                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
                   {settings.currency}{activeSpentAmount.toLocaleString()}
                 </span>
               </div>
               <div>
-                <span className="text-[9px] uppercase font-bold text-slate-400 block">Available</span>
-                <span className={`text-xs font-black ${isAllowanceOver ? 'text-rose-600' : 'text-emerald-600'}`}>
+                <span className="text-[11px] font-medium text-content-muted dark:text-slate-500 block">Available</span>
+                <span className={`text-sm font-semibold tabular-nums ${isAllowanceOver ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                   {isAllowanceOver ? `-${settings.currency}${Math.abs(remainingAllowance).toLocaleString()}` : `${settings.currency}${remainingAllowance.toLocaleString()}`}
                 </span>
               </div>
@@ -1066,7 +1074,7 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
 
             <div className="overflow-y-auto space-y-2.5 flex-1 pr-1">
               {pmDeposits.length === 0 ? (
-                <div className="text-center py-6 text-xs text-slate-400">
+                <div className="text-center py-6 text-xs text-content-muted dark:text-slate-500">
                   No pocket money deposits recorded yet.
                 </div>
               ) : (
@@ -1075,33 +1083,35 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                   return (
                     <div
                       key={dep._id || dep.id}
-                      className="p-3 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl flex items-center justify-between gap-3 shadow-sm hover:border-indigo-400/50 transition"
+                      className="p-3 bg-white dark:bg-night-control border border-border-subtle dark:border-night-active rounded-xl flex items-center justify-between gap-3 hover:border-indigo-400/50 transition-colors duration-150"
                     >
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-black text-slate-800 dark:text-white">
+                          <span className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
                             {settings.currency}{Number(dep.amount).toLocaleString()}
                           </span>
-                          <span className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${
+                          <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${
                             isWaiting
                               ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
                               : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
                           }`}>
-                            {isWaiting ? '⏳ Waiting' : '🟢 Active'}
+                            {isWaiting ? <Clock className="w-2.5 h-2.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>}
+                            {isWaiting ? 'Waiting' : 'Active'}
                           </span>
                         </div>
                         <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                          {dep.note || 'From Parent'}
+                          {dep.note || 'From parent'}
                         </p>
-                        <p className="text-[10px] text-slate-400">
-                          Utilize from: <strong className="text-slate-600 dark:text-slate-300">{dep.start_date}</strong>
+                        <p className="text-[11px] text-content-muted dark:text-slate-500">
+                          Utilize from: <strong className="text-slate-600 dark:text-slate-300 font-medium tabular-nums">{dep.start_date}</strong>
                         </p>
                       </div>
 
                       <button
                         onClick={() => handleDeletePocketMoney(dep._id || dep.id)}
-                        title="Delete Deposit"
-                        className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition cursor-pointer"
+                        title="Delete deposit"
+                        aria-label="Delete deposit"
+                        className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1119,9 +1129,9 @@ export default function Dashboard({ onOpenExpenseModal, onOpenProfitModal }) {
                 setAllowanceNote('From Dad');
                 setIsAllowanceModalOpen(true);
               }}
-              className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg transition-colors duration-150 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
             >
-              <Plus className="w-4 h-4" /> Add Another Pocket Money Deposit
+              <Plus className="w-4 h-4" /> Add another deposit
             </button>
           </div>
         </div>

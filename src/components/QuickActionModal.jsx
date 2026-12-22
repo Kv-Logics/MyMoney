@@ -41,24 +41,31 @@ export default function QuickActionModal({ isOpen, onClose, onSelectAction }) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-      <div 
-        className="glass-modal max-w-sm w-full rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl relative space-y-4"
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Quick action"
+        className="glass-modal w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 border border-slate-200 dark:border-night-line shadow-2xl relative space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-night-line">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <Plus className="w-4 h-4 stroke-[3]" />
+              <Plus className="w-4 h-4 stroke-[2.5]" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-slate-800 dark:text-white">Quick Action</h3>
-              <p className="text-[11px] text-slate-400">Choose an action to record</p>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">Quick action</h3>
+              <p className="text-[11px] text-content-muted dark:text-slate-400">Choose an action to record</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            aria-label="Close"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-night-control transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -72,25 +79,22 @@ export default function QuickActionModal({ isOpen, onClose, onSelectAction }) {
                 onClose();
                 onSelectAction(act.id);
               }}
-              className={`w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 ${act.borderHover} transition-all duration-150 active:scale-[0.98] text-left group shadow-sm`}
+              className={`w-full min-h-[44px] flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-night-line bg-white dark:bg-night-raised/60 ${act.borderHover} transition-colors duration-150 active:scale-[0.98] text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40`}
             >
-              <div className="flex items-center gap-3">
-                <span className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 font-extrabold text-xs text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
-                  {act.number}
-                </span>
-                <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 shadow-inner">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-night-control flex items-center justify-center shrink-0">
                   {act.icon}
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-bold text-slate-800 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                    <h4 className="text-sm font-medium text-slate-800 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
                       {act.title}
                     </h4>
-                    <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full border ${act.badgeColor}`}>
+                    <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full border shrink-0 ${act.badgeColor}`}>
                       {act.badge}
                     </span>
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">
+                  <p className="text-[11px] text-content-muted dark:text-slate-400 mt-0.5 line-clamp-1">
                     {act.description}
                   </p>
                 </div>

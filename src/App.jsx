@@ -98,7 +98,7 @@ function MainContent() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
+    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-night transition-colors duration-200">
       {/* Server Wakeup Particle Loading Animation */}
       <ServerWakeupOverlay />
 

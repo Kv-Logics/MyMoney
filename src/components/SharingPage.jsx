@@ -98,14 +98,14 @@ export default function SharingPage() {
     <div className="space-y-6">
       {/* Banner if viewing another user's tracker */}
       {activeOwner && (
-        <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl flex items-center justify-between">
+        <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Eye className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <div>
               <p className="text-xs font-bold text-emerald-800 dark:text-emerald-200">
                 Currently Viewing Shared Tracker: <span className="underline">{activeOwner}</span>
               </p>
-              <p className="text-[10px] text-emerald-600 dark:text-emerald-400">
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
                 You have real-time view-only access to this user's expenses.
               </p>
             </div>
@@ -139,27 +139,27 @@ export default function SharingPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Card 1: Invite Form */}
         <div className="app-card space-y-4">
-          <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+          <h3 className="section-title">
             <UserPlus className="w-4 h-4 text-emerald-500" />
-            <span>INVITE FAMILY MEMBER / ROOMMATE</span>
+            <span>Invite family member or roommate</span>
           </h3>
 
           <form onSubmit={handleShareAccess} className="space-y-4">
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">EMAIL ADDRESS</label>
+              <label className="form-label">Email address</label>
               <input
                 type="email"
                 required
                 placeholder="family@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none"
+                className="form-input"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">PERMISSION LEVEL</label>
-              <select className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none">
+              <label className="form-label">Permission level</label>
+              <select className="form-input">
                 <option value="view">View Only (Real time dashboard)</option>
               </select>
             </div>
@@ -167,7 +167,7 @@ export default function SharingPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2"
+              className="btn-primary w-full"
             >
               {loading ? (
                 <>
@@ -184,9 +184,9 @@ export default function SharingPage() {
         {/* Card 2: Active Viewers */}
         <div className="app-card space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+            <h3 className="section-title">
               <Users className="w-4 h-4 text-emerald-500" />
-              <span>ACTIVE VIEWERS</span>
+              <span>Active viewers</span>
             </h3>
             <button
               onClick={reloadSharingData}
@@ -202,25 +202,25 @@ export default function SharingPage() {
               sharingList.map((item) => (
                 <div
                   key={item._id || item.id}
-                  className="p-3 bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl flex items-center justify-between"
+                  className="p-3 bg-slate-50 dark:bg-night-control/40 border border-slate-100 dark:border-night-line rounded-xl flex items-center justify-between gap-3"
                 >
-                  <div>
+                  <div className="min-w-0 break-words">
                     <p className="text-xs font-bold text-slate-800 dark:text-white">{item.shared_with_email}</p>
-                    <span className="text-[9px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold px-2 py-0.5 rounded">
+                    <span className="text-[11px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold px-2 py-0.5 rounded">
                       View-Only Access
                     </span>
                   </div>
                   <button
                     onClick={() => handleRevoke(item)}
-                    className="text-xs text-rose-500 hover:underline font-semibold"
+                    className="text-xs text-rose-600 dark:text-rose-400 hover:underline font-semibold min-h-[44px] shrink-0"
                   >
                     Revoke Access
                   </button>
                 </div>
               ))
             ) : (
-              <p className="text-xs text-slate-400 italic text-center py-6">
-                No active viewers. Invite someone on the left.
+              <p className="text-xs text-content-muted dark:text-slate-400 text-center py-6">
+                No active viewers. Invite someone to get started.
               </p>
             )}
           </div>
@@ -229,9 +229,9 @@ export default function SharingPage() {
         {/* Card 3: Trackers Shared With Me */}
         <div className="app-card space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+            <h3 className="section-title">
               <Eye className="w-4 h-4 text-rose-500" />
-              <span>TRACKERS SHARED WITH ME</span>
+              <span>Trackers shared with me</span>
             </h3>
             <button
               onClick={reloadSharingData}
@@ -249,14 +249,14 @@ export default function SharingPage() {
                 return (
                   <div
                     key={item._id || item.id}
-                    className="p-3 bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl flex items-center justify-between"
+                    className="p-3 bg-slate-50 dark:bg-night-control/40 border border-slate-100 dark:border-night-line rounded-xl flex items-center justify-between gap-3"
                   >
-                    <div>
+                    <div className="min-w-0 break-words">
                       <p className="text-xs font-bold text-slate-800 dark:text-white">
                         {item.owner_name || item.owner_email}
                       </p>
-                      <span className="text-[10px] text-slate-400 block">{item.owner_email}</span>
-                      <span className="text-[9px] bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-semibold px-2 py-0.5 rounded mt-1 inline-block">
+                      <span className="text-[11px] text-slate-400 block">{item.owner_email}</span>
+                      <span className="text-[11px] bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-semibold px-2 py-0.5 rounded mt-1 inline-block">
                         Permission: {item.permission || 'view'}
                       </span>
                     </div>
@@ -267,7 +267,7 @@ export default function SharingPage() {
                             setActiveOwner(null);
                             setActiveTab('expenses');
                           }}
-                          className="px-2.5 py-1 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-[10px] rounded-lg transition"
+                          className="px-3 py-1 min-h-[44px] sm:min-h-[32px] bg-slate-200 dark:bg-night-active text-slate-700 dark:text-slate-300 font-bold text-[11px] rounded-lg transition"
                         >
                           Exit View
                         </button>
@@ -277,7 +277,7 @@ export default function SharingPage() {
                             setActiveOwner(item.owner_email);
                             setActiveTab('expenses');
                           }}
-                          className="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[10px] rounded-lg flex items-center gap-1 shadow-sm transition"
+                          className="px-3 py-1 min-h-[44px] sm:min-h-[32px] bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[11px] rounded-lg flex items-center gap-1 shadow-sm transition"
                         >
                           <span>Open</span>
                           <ArrowRight className="w-3 h-3" />
@@ -288,7 +288,7 @@ export default function SharingPage() {
                 );
               })
             ) : (
-              <p className="text-xs text-slate-400 italic text-center py-6">
+              <p className="text-xs text-content-muted dark:text-slate-400 text-center py-6">
                 No trackers shared with you yet
               </p>
             )}

@@ -52,7 +52,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className={`fixed inset-y-0 left-0 z-50 w-full md:w-60 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800 flex flex-col justify-between p-4 shrink-0 transition-transform duration-300 ease-in-out md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} overflow-y-auto`}>
+    <aside className={`fixed inset-y-0 left-0 z-50 w-full md:w-60 bg-white dark:bg-night-raised border-r border-slate-100 dark:border-night-line flex flex-col justify-between p-4 shrink-0 transition-transform duration-300 ease-in-out md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} overflow-y-auto`}>
       <div className="space-y-6">
         {/* Brand Header */}
         <div className="flex items-center justify-between px-2 py-1">
@@ -66,7 +66,7 @@ export default function Sidebar() {
           </div>
           <button 
             onClick={() => setIsMobileMenuOpen(false)}
-            className="md:hidden p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition"
+            className="md:hidden p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-night-control rounded-xl transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -92,7 +92,7 @@ export default function Sidebar() {
                 className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition-all ${
                   isActive
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-bold'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-night-control hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {isActive && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-gradient-to-b from-emerald-400 to-emerald-600"></span>}
@@ -111,7 +111,7 @@ export default function Sidebar() {
           
           <button
             onClick={toggleAdvanced}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 mt-2 rounded-xl font-medium text-[10px] text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-300 transition-all uppercase tracking-wider border border-dashed border-slate-200 dark:border-slate-800"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 mt-2 rounded-xl font-medium text-[10px] text-slate-400 hover:bg-slate-50 dark:hover:bg-night-control hover:text-slate-600 dark:hover:text-slate-300 transition-all uppercase tracking-wider border border-dashed border-slate-200 dark:border-night-line"
           >
             {showAdvanced ? "Hide Advanced" : "Show Advanced Options"}
           </button>
@@ -119,7 +119,7 @@ export default function Sidebar() {
       </div>
 
       {/* Footer & Shared Section */}
-      <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+      <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-night-line">
         <div className="px-2">
           <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-2">
             SHARED WITH ME
@@ -136,11 +136,11 @@ export default function Sidebar() {
                   className={`w-full text-left px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between transition ${
                     activeOwner === item.owner_email
                       ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-night-control'
                   }`}
                 >
                   <span className="truncate">{item.owner_name || item.owner_email}</span>
-                  <span className="text-[9px] bg-slate-100 dark:bg-slate-800 px-1 rounded">View</span>
+                  <span className="text-[9px] bg-slate-100 dark:bg-night-control px-1 rounded">View</span>
                 </button>
               ))}
               {activeOwner && (
@@ -175,7 +175,7 @@ export default function Sidebar() {
 
         <div className="px-2 flex items-center justify-between text-[11px] text-slate-400">
           <span className="font-semibold tracking-wide">MyMoney</span>
-          <span className="font-mono bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-[10px] font-bold text-slate-500 dark:text-slate-400">
+          <span className="font-mono bg-slate-100 dark:bg-night-control px-2 py-0.5 rounded text-[10px] font-bold text-slate-500 dark:text-slate-400">
             v2.4.0
           </span>
         </div>

@@ -53,12 +53,12 @@ export default function McpGuideModal({ isOpen, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-4 animate-fade-in overflow-y-auto">
-      <div className="glass-modal max-w-2xl w-full rounded-2xl p-5 sm:p-7 border border-indigo-200/50 dark:border-indigo-900/50 shadow-2xl bg-white dark:bg-slate-900 space-y-6 max-h-[90vh] overflow-y-auto my-auto">
+      <div className="glass-modal max-w-2xl w-full rounded-2xl p-5 sm:p-7 border border-indigo-200/50 dark:border-indigo-900/50 shadow-2xl bg-white dark:bg-night-raised space-y-6 max-h-[90vh] overflow-y-auto my-auto">
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="flex items-start justify-between border-b border-slate-100 dark:border-night-line pb-4">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-amber-400 p-0.5 shadow-lg shadow-indigo-500/20">
-              <div className="w-full h-full bg-white dark:bg-slate-900 rounded-[14px] flex items-center justify-center">
+              <div className="w-full h-full bg-white dark:bg-night-raised rounded-[14px] flex items-center justify-center">
                 <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
               </div>
             </div>
@@ -78,14 +78,14 @@ export default function McpGuideModal({ isOpen, onClose }) {
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-night-control transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Live Server Endpoint Badge */}
-        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-night-control/60 border border-slate-200 dark:border-night-active/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -110,7 +110,7 @@ export default function McpGuideModal({ isOpen, onClose }) {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-200 dark:border-slate-800 gap-2">
+        <div className="flex border-b border-slate-200 dark:border-night-line gap-2">
           <button
             onClick={() => setActiveTab('chatgpt')}
             className={`pb-2.5 text-xs font-bold transition flex items-center gap-1.5 border-b-2 ${
@@ -197,7 +197,7 @@ export default function McpGuideModal({ isOpen, onClose }) {
             <p className="text-slate-500 dark:text-slate-400">
               Add the configuration below to your Claude Desktop config file located at:
               <br />
-              <code className="text-[11px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono text-slate-800 dark:text-slate-200">
+              <code className="text-[11px] bg-slate-100 dark:bg-night-control px-1.5 py-0.5 rounded font-mono text-slate-800 dark:text-slate-200">
                 ~/Library/Application Support/Claude/claude_desktop_config.json
               </code>
             </p>
@@ -223,7 +223,7 @@ export default function McpGuideModal({ isOpen, onClose }) {
         {activeTab === 'cursor' && (
           <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300">
             <p className="text-slate-500 dark:text-slate-400">
-              In Cursor or VS Code, create a file named <code className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded font-mono">.cursor/mcp.json</code> in your project:
+              In Cursor or VS Code, create a file named <code className="bg-slate-100 dark:bg-night-control px-1 py-0.5 rounded font-mono">.cursor/mcp.json</code> in your project:
             </p>
 
             <div className="relative">
@@ -245,41 +245,41 @@ export default function McpGuideModal({ isOpen, onClose }) {
         )}
 
         {/* 15 Built-in Tools Highlight */}
-        <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2.5">
+        <div className="border-t border-slate-100 dark:border-night-line pt-4 space-y-2.5">
           <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
             15 Production MCP Tools Available
           </h4>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
-            <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+            <div className="p-2 rounded-lg bg-slate-50 dark:bg-night-control/40 border border-slate-100 dark:border-night-active text-slate-600 dark:text-slate-300">
               📈 record_daily_profit
             </div>
-            <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+            <div className="p-2 rounded-lg bg-slate-50 dark:bg-night-control/40 border border-slate-100 dark:border-night-active text-slate-600 dark:text-slate-300">
               💳 list_expenses
             </div>
-            <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+            <div className="p-2 rounded-lg bg-slate-50 dark:bg-night-control/40 border border-slate-100 dark:border-night-active text-slate-600 dark:text-slate-300">
               ➕ create_expense
             </div>
-            <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+            <div className="p-2 rounded-lg bg-slate-50 dark:bg-night-control/40 border border-slate-100 dark:border-night-active text-slate-600 dark:text-slate-300">
               🎯 create_or_update_budget
             </div>
-            <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+            <div className="p-2 rounded-lg bg-slate-50 dark:bg-night-control/40 border border-slate-100 dark:border-night-active text-slate-600 dark:text-slate-300">
               📊 get_expense_summary
             </div>
-            <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+            <div className="p-2 rounded-lg bg-slate-50 dark:bg-night-control/40 border border-slate-100 dark:border-night-active text-slate-600 dark:text-slate-300">
               💰 get_profit_summary
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="border-t border-slate-100 dark:border-slate-800 pt-3 flex items-center justify-between">
+        <div className="border-t border-slate-100 dark:border-night-line pt-3 flex items-center justify-between">
           <span className="text-[11px] text-slate-400">
             Powered by FastAPI & Model Context Protocol
           </span>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition"
+            className="px-4 py-2 bg-slate-100 dark:bg-night-control hover:bg-slate-200 dark:hover:bg-night-active text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition"
           >
             Close Guide
           </button>

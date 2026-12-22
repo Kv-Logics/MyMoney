@@ -79,35 +79,32 @@ export default function ProfitTracker({ onOpenProfitModal }) {
   return (
     <div className="space-y-6">
       {/* Banner */}
-      <div className="app-card border border-amber-200 dark:border-amber-800/40 bg-gradient-to-r from-amber-50 via-white to-emerald-50 dark:from-amber-950/20 dark:to-slate-900 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="app-card flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-xl font-extrabold text-slate-800 dark:text-white">Isolated Daily Profit Tracker</h3>
-            <span className="text-[9px] bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 font-bold px-2 py-0.5 rounded-full uppercase">
-              Dedicated Module
-            </span>
+            <h3 className="page-title">Daily profit</h3>
           </div>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Keep your business revenue & daily profit logs completely separate from your expense budgets.
+            Keep your business revenue & daily profit logs separate from your expense budgets.
           </p>
         </div>
         <button
           onClick={() => onOpenProfitModal && onOpenProfitModal()}
-          className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-2 shrink-0 transition"
+          className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm sm:text-xs min-h-[44px] sm:min-h-[36px] rounded-lg shadow-sm flex items-center justify-center gap-2 shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" /> Record Today's Profit
         </button>
       </div>
 
       {/* Period Navigation Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5 rounded-2xl shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-night-raised border border-slate-200 dark:border-night-line p-2.5 rounded-2xl shadow-sm">
         <div className="flex items-center gap-2">
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl gap-2">
+          <div className="flex items-center bg-slate-100 dark:bg-night-control px-3 py-1.5 rounded-xl gap-2">
             <button
               type="button"
               disabled={showAllTime}
               onClick={() => setMonthOffset(prev => prev - 1)}
-              className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white transition rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-700/60 disabled:opacity-30 disabled:cursor-not-allowed"
+              className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white transition rounded-lg hover:bg-slate-200/60 dark:hover:bg-night-active/60 disabled:opacity-30 disabled:cursor-not-allowed"
               title="Previous month"
               aria-label="Previous month"
             >
@@ -123,7 +120,7 @@ export default function ProfitTracker({ onOpenProfitModal }) {
               className={`p-1 transition rounded-lg ${
                 showAllTime || monthOffset >= 0
                   ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
-                  : 'text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
+                  : 'text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-night-active/60'
               }`}
               title={monthOffset >= 0 ? 'Current month' : 'Next month'}
               aria-label="Next month"
@@ -144,13 +141,13 @@ export default function ProfitTracker({ onOpenProfitModal }) {
         </div>
 
         {/* View Mode Toggle */}
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs self-start sm:self-auto">
+        <div className="flex items-center gap-1 bg-slate-100 dark:bg-night-control p-1 rounded-xl text-xs self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setShowAllTime(false)}
             className={`px-3 py-1 font-bold rounded-lg transition ${
               !showAllTime
-                ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-xs'
+                ? 'bg-white dark:bg-night-active text-slate-800 dark:text-white shadow-xs'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
             }`}
           >
@@ -161,7 +158,7 @@ export default function ProfitTracker({ onOpenProfitModal }) {
             onClick={() => setShowAllTime(true)}
             className={`px-3 py-1 font-bold rounded-lg transition ${
               showAllTime
-                ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-xs'
+                ? 'bg-white dark:bg-night-active text-slate-800 dark:text-white shadow-xs'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
             }`}
           >
@@ -171,33 +168,33 @@ export default function ProfitTracker({ onOpenProfitModal }) {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="app-card border border-amber-100">
-          <span className="text-xs font-semibold uppercase text-slate-400">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="app-card !p-4 sm:!p-5">
+          <span className="text-xs font-medium text-content-muted dark:text-slate-400">
             {showAllTime ? 'Total Profit (All Time)' : `Total Profit (${targetMonthName})`}
           </span>
-          <h4 className={`text-2xl font-extrabold mt-2 ${totalProfit >= 0 ? 'text-slate-800 dark:text-white' : 'text-rose-500'}`}>
+          <h4 className={`text-xl sm:text-2xl font-semibold tabular-nums mt-2 ${totalProfit >= 0 ? 'text-slate-800 dark:text-white' : 'text-rose-500'}`}>
             {settings.currency} {totalProfit.toLocaleString()}
           </h4>
         </div>
 
-        <div className="app-card border border-emerald-100">
-          <span className="text-xs font-semibold uppercase text-emerald-600">Profitable Days</span>
-          <h4 className="text-2xl font-extrabold text-emerald-600 mt-2">
-            {profitableDays} Days
+        <div className="app-card !p-4 sm:!p-5">
+          <span className="text-xs font-medium text-content-muted dark:text-slate-400">Profitable Days</span>
+          <h4 className="text-xl sm:text-2xl font-semibold tabular-nums text-emerald-600 mt-2">
+            {profitableDays} {profitableDays === 1 ? 'day' : 'days'}
           </h4>
         </div>
 
-        <div className="app-card border border-rose-100">
-          <span className="text-xs font-semibold uppercase text-rose-500">Loss Days</span>
-          <h4 className="text-2xl font-extrabold text-rose-500 mt-2">
-            {lossDays} Days
+        <div className="app-card !p-4 sm:!p-5">
+          <span className="text-xs font-medium text-content-muted dark:text-slate-400">Loss Days</span>
+          <h4 className="text-xl sm:text-2xl font-semibold tabular-nums text-rose-500 mt-2">
+            {lossDays} {lossDays === 1 ? 'day' : 'days'}
           </h4>
         </div>
 
-        <div className="app-card border border-indigo-100">
-          <span className="text-xs font-semibold uppercase text-slate-400">Average Profit / Day</span>
-          <h4 className="text-2xl font-extrabold text-slate-800 dark:text-white mt-2">
+        <div className="app-card !p-4 sm:!p-5">
+          <span className="text-xs font-medium text-content-muted dark:text-slate-400">Average Profit / Day</span>
+          <h4 className="text-xl sm:text-2xl font-semibold tabular-nums text-slate-800 dark:text-white mt-2">
             {settings.currency} {avgProfit.toLocaleString()}
           </h4>
         </div>
@@ -209,44 +206,44 @@ export default function ProfitTracker({ onOpenProfitModal }) {
           <h4 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-amber-500" />
             <span>Daily Profit History</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-semibold">
+            <span className="text-xs px-2 py-0.5 rounded-full whitespace-nowrap bg-slate-100 dark:bg-night-control text-slate-500 font-semibold">
               {filteredProfits.length} {filteredProfits.length === 1 ? 'record' : 'records'}
             </span>
           </h4>
-          <span className="text-xs font-bold text-slate-400">
+          <span className="hidden sm:inline text-xs font-medium text-content-muted dark:text-slate-400">
             {showAllTime ? 'Viewing All Time' : monthLabel}
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="sm:overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-bold">
+            <thead className="hidden sm:table-header-group">
+              <tr className="border-b border-slate-100 dark:border-night-line text-slate-400 font-bold">
                 <th className="pb-3">Date</th>
                 <th className="pb-3">Note / Description</th>
                 <th className="pb-3 text-right">Profit Amount</th>
                 <th className="pb-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-100 dark:divide-night-line">
               {filteredProfits.map((item) => (
-                <tr key={item.id || item._id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                  <td className="py-3 font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 text-amber-500" />
+                <tr key={item.id || item._id} className="grid grid-cols-[1fr_auto] items-center sm:table-row hover:bg-slate-50 dark:hover:bg-night-control/40 transition">
+                  <td className="pt-3 sm:pb-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+                    <Calendar className="w-3.5 h-3.5 text-amber-500 inline mr-2" />
                     {item.date}
                   </td>
-                  <td className="py-3 text-slate-500">{item.note || '—'}</td>
-                  <td className={`py-3 text-right font-extrabold ${
+                  <td className="order-3 sm:order-none sm:py-3 text-content-muted dark:text-slate-400">{item.note || '—'}</td>
+                  <td className={`pt-3 sm:pb-3 text-sm sm:text-xs text-right font-semibold tabular-nums ${
                     item.amount > 0 ? 'text-emerald-600' : item.amount < 0 ? 'text-rose-500' : 'text-slate-500'
                   }`}>
                     {item.amount > 0 ? '+' : ''}{settings.currency} {Number(item.amount).toLocaleString()}
                   </td>
-                  <td className="py-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <button onClick={() => onOpenProfitModal && onOpenProfitModal(item)} className="p-1 text-slate-400 hover:text-slate-700">
+                  <td className="order-4 sm:order-none text-right">
+                    <div className="flex items-center justify-end -mr-3 sm:mr-0">
+                      <button onClick={() => onOpenProfitModal && onOpenProfitModal(item)} aria-label={`Edit profit for ${item.date}`} className="icon-btn">
                         <Edit className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => handleDeleteProfit(item.id || item._id, item.date)} className="p-1 text-rose-400 hover:text-rose-600">
+                      <button onClick={() => handleDeleteProfit(item.id || item._id, item.date)} aria-label={`Delete profit for ${item.date}`} className="icon-btn icon-btn-danger">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
