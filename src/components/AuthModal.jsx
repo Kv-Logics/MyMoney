@@ -55,7 +55,7 @@ export default function AuthModal() {
   const finishLogin = (session) => {
     setPendingSession(null);
     setPassword('');
-    login(session.user, session.access_token);
+    login(session.user, session.access_token, session.refresh_token);
   };
 
   const handleSubmit = (e) => {

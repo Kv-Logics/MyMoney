@@ -9,6 +9,8 @@ from app.auth import (
     verify_password,
     create_access_token,
     create_refresh_token,
+    end_other_sessions,
+    is_session_ended,
     get_current_user,
     generate_api_key,
     hash_api_key
@@ -45,7 +47,7 @@ def _assert_admin(current_user):
             detail="Only the system administrator can perform this action."
         )
 
-PRIVATE_USER_FIELDS = {"password", "api_key_hash", "google_id"}
+PRIVATE_USER_FIELDS = {"password", "api_key_hash", "google_id", "sessions_valid_from"}
 
 def _public_user(user: dict) -> dict:
     """User record that is safe to send to the client (no credential hashes)."""
@@ -192,7 +194,7 @@ def refresh(payload: RefreshTokenRequest):
     users_col = get_collection("users")
     clean_email = email.strip().lower()
     user = users_col.find_one({"email": {"$regex": f"^{re.escape(clean_email)}$", "$options": "i"}})
-    if not user:
+    if not user or is_session_ended(user, decoded):
         raise credentials_exception
         
     access_token = create_access_token({"email": email})
@@ -232,7 +234,7 @@ def change_password(payload: ChangePasswordRequest, current_user: dict = Depends
         raise HTTPException(status_code=400, detail="Incorrect old password")
         
     hashed = hash_password(payload.new_password)
-    users_col.update_one({"_id": ObjectId(current_user["id"])}, {"$set": {"password": hashed}})
+    users_col.update_one({"_id": ObjectId(current_user["id"])}, {"$set": {"password": hashed, **end_other_sessions()}})
     
     log_audit_action(
         user_id=current_user["id"],
@@ -240,7 +242,11 @@ def change_password(payload: ChangePasswordRequest, current_user: dict = Depends
         action="change_password",
         details="User changed their own password."
     )
-    return {"message": "Password changed successfully."}
+    return {
+        "message": "Password changed successfully.",
+        "access_token": create_access_token({"email": user["email"]}),
+        "refresh_token": create_refresh_token({"email": user["email"]})
+    }
 
 def _purge_user_data(user_id: str, user_email: str):
     """
@@ -378,7 +384,7 @@ def admin_set_password(payload: AdminSetPasswordRequest, current_user: dict = De
     
     existing_user = users_col.find_one({"email": {"$regex": f"^{re.escape(target_email)}$", "$options": "i"}})
     if existing_user:
-        users_col.update_one({"_id": existing_user["_id"]}, {"$set": {"password": hashed, "email": target_email}})
+        users_col.update_one({"_id": existing_user["_id"]}, {"$set": {"password": hashed, "email": target_email, **end_other_sessions()}})
         log_audit_action(
             user_id=current_user["id"],
             user_name=current_user["name"],

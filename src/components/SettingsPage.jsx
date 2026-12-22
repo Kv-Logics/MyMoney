@@ -414,13 +414,15 @@ export default function SettingsPage() {
                 const new_pw = e.target.newPassword.value;
                 if (!old_pw || !new_pw) return;
                 try {
-                  const { API_BASE, fetchWithAuth } = await import('../api');
+                  const { API_BASE, fetchWithAuth, saveSession } = await import('../api');
                   const res = await fetchWithAuth(`${API_BASE}/auth/change-password`, {
                     method: 'POST',
                     body: JSON.stringify({ old_password: old_pw, new_password: new_pw })
                   });
                   if (res.ok) {
-                    setPwdStatus({ type: 'success', message: 'Password changed successfully.' });
+                    setPwdStatus({ type: 'success', message: 'Password changed. Your other devices will need to sign in again.' });
+                    const session = await res.json();
+                    saveSession(session.access_token, session.refresh_token);
                     e.target.reset();
                   } else {
                     setPwdStatus({ type: 'error', message: 'Failed to change password. Check your old password.' });

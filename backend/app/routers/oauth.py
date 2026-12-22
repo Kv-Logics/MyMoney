@@ -12,7 +12,7 @@ from bson import ObjectId
 import jwt
 
 from app.database import get_collection
-from app.auth import verify_password, JWT_SECRET, JWT_ALGORITHM
+from app.auth import is_session_ended, verify_password, JWT_SECRET, JWT_ALGORITHM, SESSION_LIFETIME
 from app.models import GoogleLogin
 from app.oauth_page import problem_page, sign_in_page
 from app.routers.auth import google_login
@@ -272,11 +272,13 @@ async def oauth_token_endpoint(request: Request):
     user = users_col.find_one({"_id": ObjectId(user_id)})
     if not user:
         return oauth_error("invalid_grant", "User not found")
+    if grant_type == "refresh_token" and is_session_ended(user, payload):
+        return oauth_error("invalid_grant", "Password changed. Please connect again.")
 
     # Issue audience-bound OAuth Access Token with sub, iss, aud, exp, scope claims
     now = datetime.utcnow()
     access_expires_delta = timedelta(days=30)
-    refresh_expires_delta = timedelta(days=60)
+    refresh_expires_delta = SESSION_LIFETIME
     
     access_payload = {
         "sub": str(user["_id"]),

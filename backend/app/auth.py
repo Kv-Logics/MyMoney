@@ -2,6 +2,7 @@ import os
 import re
 import secrets
 import hashlib
+import time
 from datetime import datetime, timedelta
 import bcrypt
 import jwt
@@ -16,6 +17,8 @@ load_dotenv()
 JWT_SECRET = os.getenv("JWT_SECRET", "supersecretjwtkey123!@#")
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
+# Renewed every time it is used, so people stay signed in until they log out
+SESSION_LIFETIME = timedelta(days=365)
 API_KEY_PREFIX = "mm_live_"
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login", auto_error=False)
@@ -53,10 +56,17 @@ def create_access_token(data: dict, expires_delta: timedelta = None) -> str:
 
 def create_refresh_token(data: dict) -> str:
     to_encode = data.copy()
-    expire = datetime.utcnow() + timedelta(days=7)
-    to_encode.update({"exp": expire, "type": "refresh"})
+    now = datetime.utcnow()
+    to_encode.update({"iat": now, "exp": now + SESSION_LIFETIME, "type": "refresh"})
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
     return encoded_jwt
+
+def end_other_sessions() -> dict:
+    """Fields to save on a user whose password changed. Older sessions can no longer be renewed."""
+    return {"sessions_valid_from": int(time.time())}
+
+def is_session_ended(user: dict, payload: dict) -> bool:
+    return payload.get("iat", 0) < user.get("sessions_valid_from", 0)
 
 def get_current_user(token: str = Depends(oauth2_scheme)):
     credentials_exception = HTTPException(

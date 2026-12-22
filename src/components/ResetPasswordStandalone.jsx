@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { API_BASE, fetchWithAuth } from '../api';
+import { API_BASE, fetchWithAuth, saveSession } from '../api';
 import { Key } from 'lucide-react';
 
 export default function ResetPasswordStandalone() {
@@ -18,6 +18,8 @@ export default function ResetPasswordStandalone() {
         body: JSON.stringify({ old_password: oldPassword, new_password: newPassword })
       });
       if (res.ok) {
+        const session = await res.json();
+        saveSession(session.access_token, session.refresh_token);
         setStatusMsg('Password successfully changed!');
         setIsSuccess(true);
         setOldPassword('');

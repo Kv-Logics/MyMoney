@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { API_BASE, fetchWithAuth } from '../api';
+import { API_BASE, fetchWithAuth, saveSession, clearSession, SESSION_RENEWED } from '../api';
 
 const AppContext = createContext();
 
@@ -479,12 +479,18 @@ export function AppProvider({ children }) {
     }
   };
 
+  useEffect(() => {
+    const handleRenewed = (event) => setToken(event.detail);
+    window.addEventListener(SESSION_RENEWED, handleRenewed);
+    return () => window.removeEventListener(SESSION_RENEWED, handleRenewed);
+  }, []);
+
   const toggleTheme = () => setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
 
-  const login = async (userData, userToken) => {
+  const login = async (userData, userToken, refreshToken) => {
     setUser(userData);
     setToken(userToken);
-    localStorage.setItem('mymoney_token', userToken);
+    saveSession(userToken, refreshToken);
     localStorage.setItem('mymoney_user', JSON.stringify(userData));
     sessionStorage.setItem('backendAwakeTimestamp', Date.now().toString());
     setIsAuthModalOpen(false);
@@ -504,7 +510,7 @@ export function AppProvider({ children }) {
   const logout = () => {
     setUser(null);
     setToken('');
-    localStorage.removeItem('mymoney_token');
+    clearSession();
     localStorage.removeItem('mymoney_user');
     
     setExpenses([]);

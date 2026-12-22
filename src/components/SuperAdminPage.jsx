@@ -89,7 +89,7 @@ export default function SuperAdminPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        login(data.user, data.access_token);
+        login(data.user, data.access_token, data.refresh_token);
       } else {
         setLoginError(data.detail || 'Invalid admin credentials');
       }
