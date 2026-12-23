@@ -4,6 +4,19 @@ def keystoreProps = new Properties()
 def kpFile = rootProject.file('keystore.properties')
 if (kpFile.exists()) kpFile.withInputStream { keystoreProps.load(it) }
 
+// The signing key and passwords are never stored in the project: they come from the
+// git-ignored keystore.properties, or from environment variables on the build server.
+def signingValue = { prop, env -> keystoreProps[prop] ?: System.getenv(env) }
+
+gradle.taskGraph.whenReady { graph ->
+    def buildsRelease = graph.allTasks.any { it.project == project && it.name in ['packageRelease', 'bundleRelease'] }
+    def missing = [storeFile: 'ANDROID_KEYSTORE_FILE', storePassword: 'ANDROID_KEYSTORE_PASSWORD', keyPassword: 'ANDROID_KEY_PASSWORD']
+        .findAll { prop, env -> !signingValue(prop, env) }
+    if (buildsRelease && missing) {
+        throw new GradleException("Release signing is not set up. Missing: ${missing.keySet().join(', ')}")
+    }
+}
+
 android {
     namespace = "com.kvlogics.mymoney"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -22,10 +35,11 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file(keystoreProps['storeFile'] ?: 'release.keystore')
-            storePassword keystoreProps['storePassword'] ?: 'mymoney2026'
-            keyAlias keystoreProps['keyAlias'] ?: 'mymoney'
-            keyPassword keystoreProps['keyPassword'] ?: 'mymoney2026'
+            def storePath = signingValue('storeFile', 'ANDROID_KEYSTORE_FILE')
+            storeFile storePath ? file(storePath) : null
+            storePassword signingValue('storePassword', 'ANDROID_KEYSTORE_PASSWORD')
+            keyAlias signingValue('keyAlias', 'ANDROID_KEY_ALIAS') ?: 'mymoney'
+            keyPassword signingValue('keyPassword', 'ANDROID_KEY_PASSWORD')
             v1SigningEnabled true
             v2SigningEnabled true
         }

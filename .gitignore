@@ -51,3 +51,5 @@ android/capacitor-cordova-android-plugins/.gradle/
 # Android Keystore Secrets
 keystore.properties
 *.keystore
+*.jks
+*.p12
