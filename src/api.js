@@ -10,7 +10,10 @@ const API_BASE = !isNativeApp && (window.location.hostname === 'localhost' || wi
   ? 'http://localhost:8000/api'
   : 'https://mymoney-jd0n.onrender.com/api';
 
-export { API_BASE, isNativeApp };
+// The phone app has its own screens. In local development, localStorage mymoney_preview_app=1 shows them in a browser.
+const isAppUi = isNativeApp || (import.meta.env.DEV && localStorage.getItem('mymoney_preview_app') === '1');
+
+export { API_BASE, isNativeApp, isAppUi };
 
 const TOKEN_KEY = 'mymoney_token';
 const REFRESH_KEY = 'mymoney_refresh_token';

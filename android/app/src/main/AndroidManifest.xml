@@ -48,8 +48,10 @@
         </provider>
     </application>
 
-    <!-- Essential App Permissions (Zero Sensitive Permissions) -->
+    <!-- Essential App Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Lets the app open Android's installer for its own updates; the user still confirms each one -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

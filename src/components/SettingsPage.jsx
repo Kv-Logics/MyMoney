@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { isAppUi } from '../api';
+import { AppUpdateSettings } from './app/AppUpdateNotice';
 import { Key, Shield, Bell, Send, Copy, Check, Trash2, Sparkles, Terminal, ArrowUpCircle, Download, RefreshCw } from 'lucide-react';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -671,68 +673,70 @@ export default function SettingsPage() {
       </div>
 
       {/* App Version & GitHub Releases Auto-Update */}
-      <section className="app-card">
-        <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-night-control flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
-              <ArrowUpCircle className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="section-title">App updates & releases</h3>
-                <span className="text-[10px] bg-slate-100 dark:bg-night-control text-slate-600 dark:text-slate-400 font-mono font-medium px-2 py-0.5 rounded-md tabular-nums">
-                  v{installedVersion}
-                </span>
+      {isAppUi ? <AppUpdateSettings /> : (
+        <section className="app-card">
+          <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-night-control flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
+                <ArrowUpCircle className="w-4 h-4" />
               </div>
-              <p className="section-description">
-                Connected to GitHub Releases (<span className="font-mono text-slate-700 dark:text-slate-300">Kv-Logics/MyMoney</span>). Checks for the latest APK.
-              </p>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="section-title">App updates & releases</h3>
+                  <span className="text-[10px] bg-slate-100 dark:bg-night-control text-slate-600 dark:text-slate-400 font-mono font-medium px-2 py-0.5 rounded-md tabular-nums">
+                    v{installedVersion}
+                  </span>
+                </div>
+                <p className="section-description">
+                  Connected to GitHub Releases (<span className="font-mono text-slate-700 dark:text-slate-300">Kv-Logics/MyMoney</span>). Checks for the latest APK.
+                </p>
+              </div>
             </div>
-          </div>
-          <button
-            type="button"
-            disabled={checkingUpdate}
-            onClick={checkGitHubUpdates}
-            className="py-2 px-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white font-medium text-xs rounded-lg transition-colors duration-150 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:opacity-50 shrink-0"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
-            <span>{checkingUpdate ? 'Checking…' : 'Check for updates'}</span>
-          </button>
-        </header>
+            <button
+              type="button"
+              disabled={checkingUpdate}
+              onClick={checkGitHubUpdates}
+              className="py-2 px-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white font-medium text-xs rounded-lg transition-colors duration-150 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:opacity-50 shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+              <span>{checkingUpdate ? 'Checking…' : 'Check for updates'}</span>
+            </button>
+          </header>
 
-        {updateStatus && (
-          <div className={`p-3 rounded-lg text-xs space-y-2 border ${
-            updateStatus.type === 'update-available'
-              ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-200'
-              : updateStatus.type === 'up-to-date'
-              ? 'bg-slate-50 dark:bg-night-control/60 border-border-subtle dark:border-night-active text-slate-700 dark:text-slate-300'
-              : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
-          }`}>
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-medium">
-                {updateStatus.type === 'update-available' && `New version available — ${updateStatus.tag}`}
-                {updateStatus.type === 'up-to-date' && updateStatus.message}
-                {updateStatus.type === 'error' && updateStatus.message}
-              </span>
-              {updateStatus.type === 'update-available' && (
-                <button
-                  type="button"
-                  onClick={() => handleDownloadApk(updateStatus.downloadUrl)}
-                  className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-md transition-colors duration-150 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 shrink-0"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download APK {updateStatus.size ? `(${updateStatus.size})` : ''}</span>
-                </button>
+          {updateStatus && (
+            <div className={`p-3 rounded-lg text-xs space-y-2 border ${
+              updateStatus.type === 'update-available'
+                ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-200'
+                : updateStatus.type === 'up-to-date'
+                ? 'bg-slate-50 dark:bg-night-control/60 border-border-subtle dark:border-night-active text-slate-700 dark:text-slate-300'
+                : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
+            }`}>
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-medium">
+                  {updateStatus.type === 'update-available' && `New version available — ${updateStatus.tag}`}
+                  {updateStatus.type === 'up-to-date' && updateStatus.message}
+                  {updateStatus.type === 'error' && updateStatus.message}
+                </span>
+                {updateStatus.type === 'update-available' && (
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadApk(updateStatus.downloadUrl)}
+                    className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-md transition-colors duration-150 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download APK {updateStatus.size ? `(${updateStatus.size})` : ''}</span>
+                  </button>
+                )}
+              </div>
+              {updateStatus.type === 'update-available' && updateStatus.body && (
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 whitespace-pre-line border-t border-emerald-500/20 pt-2">
+                  {updateStatus.body}
+                </p>
               )}
             </div>
-            {updateStatus.type === 'update-available' && updateStatus.body && (
-              <p className="text-[11px] text-slate-600 dark:text-slate-400 whitespace-pre-line border-t border-emerald-500/20 pt-2">
-                {updateStatus.body}
-              </p>
-            )}
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      )}
 
       {/* Danger Zone: Delete Account */}
       <section className="app-card border-rose-200 dark:border-rose-500/30">
