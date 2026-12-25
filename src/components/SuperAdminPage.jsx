@@ -1,32 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { API_BASE, fetchWithAuth } from '../api';
-import { 
-  Shield, 
-  Key, 
-  Users, 
-  Search, 
-  Check, 
-  AlertCircle, 
-  RefreshCw, 
-  ArrowLeft, 
-  Lock, 
-  Eye, 
-  EyeOff, 
-  DollarSign, 
-  FileText,
-  CheckCircle2,
-  Sparkles,
-  Trash2
-} from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, RefreshCw, Search, X } from 'lucide-react';
+import ConfirmModal from './ConfirmModal';
 
 const ADMIN_EMAILS = ['keerthivasan.220722@gmail.com', 'a.keerthivasan7676@gmail.com'];
 
 export default function SuperAdminPage() {
-  const { user, login, logout } = useApp();
+  const { user, login, logout, showConfirm } = useApp();
   const [users, setUsers] = useState([]);
   const [stats, setStats] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   
   // Reset password form state
@@ -36,12 +21,11 @@ export default function SuperAdminPage() {
   const [isResetting, setIsResetting] = useState(false);
   const [resetStatus, setResetStatus] = useState(null);
 
-  // Delete user state
   const [deletingUserId, setDeletingUserId] = useState(null);
-  const [deleteStatus, setDeleteStatus] = useState(null);
+  const [notice, setNotice] = useState(null);
 
   // Admin login form state (if not logged in as admin)
-  const [adminEmail, setAdminEmail] = useState('keerthivasan.220722@gmail.com');
+  const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState('');
@@ -58,20 +42,19 @@ export default function SuperAdminPage() {
 
   const loadAdminData = async () => {
     setIsLoading(true);
+    setLoadFailed(false);
     try {
       const [usersRes, statsRes] = await Promise.all([
         fetchWithAuth(`${API_BASE}/auth/admin/users`),
         fetchWithAuth(`${API_BASE}/auth/admin/stats`)
       ]);
 
-      if (usersRes.ok) {
-        setUsers(await usersRes.json());
-      }
-      if (statsRes.ok) {
-        setStats(await statsRes.json());
-      }
+      if (!usersRes.ok || !statsRes.ok) throw new Error(`Request failed: ${usersRes.status}, ${statsRes.status}`);
+      setUsers(await usersRes.json());
+      setStats(await statsRes.json());
     } catch (err) {
       console.error('Failed to load admin data:', err);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -118,13 +101,12 @@ export default function SuperAdminPage() {
 
       const data = await res.json();
       if (res.ok) {
-        setResetStatus({
+        setNotice({
           type: 'success',
           message: data.message || `Password successfully updated for ${targetEmail}!`
         });
         setNewPassword('');
-        // Reload users list
-        loadAdminData();
+        setTargetEmail('');
       } else {
         setResetStatus({
           type: 'error',
@@ -143,39 +125,36 @@ export default function SuperAdminPage() {
   };
 
   const handleAdminDeleteUser = async (targetUser) => {
-    const isTargetAdmin = ADMIN_EMAILS.includes(targetUser.email?.trim().toLowerCase());
-    if (isTargetAdmin) {
-      alert("Cannot delete a system administrator account.");
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `⚠️ PERMANENT ACCOUNT DELETION\n\nAre you sure you want to delete user "${targetUser.email}"?\n\nThis will permanently erase all their expenses, budgets, savings goals, profit records, settings, and personal data.\n\nThis action cannot be undone.`
+    const confirmed = await showConfirm(
+      `This erases ${targetUser.email} and all their expenses, budgets, goals and settings. It cannot be undone.`,
+      'Delete this person?',
+      'Delete for good',
+      true
     );
     if (!confirmed) return;
 
     setDeletingUserId(targetUser.id);
-    setDeleteStatus(null);
+    setNotice(null);
     try {
       const res = await fetchWithAuth(`${API_BASE}/auth/admin/users/${targetUser.id}`, {
         method: 'DELETE'
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setDeleteStatus({
+        setNotice({
           type: 'success',
           message: data.message || `User ${targetUser.email} has been permanently deleted.`
         });
         loadAdminData();
       } else {
-        setDeleteStatus({
+        setNotice({
           type: 'error',
           message: data.detail || `Failed to delete user ${targetUser.email}.`
         });
       }
     } catch (err) {
       console.error(err);
-      setDeleteStatus({
+      setNotice({
         type: 'error',
         message: 'Network error occurred while deleting user.'
       });
@@ -192,384 +171,167 @@ export default function SuperAdminPage() {
     );
   });
 
-  // If not logged in as Admin, show Admin Login view
-  if (!user || !isAdmin) {
+  const openReset = (email) => {
+    setTargetEmail(email);
+    setNewPassword('');
+    setShowPassword(false);
+    setResetStatus(null);
+  };
+
+  if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-4">
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-indigo-600 mx-auto flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
-              <Shield className="w-8 h-8" />
+      <main className="flex min-h-screen flex-col justify-center bg-surface px-5 py-10 dark:bg-night">
+        <div className="mx-auto w-full max-w-sm">
+          <img src="/app-icon-512.png" alt="" className="h-12 w-12 rounded-xl" />
+          <h1 className="mt-5 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">MyMoney admin</h1>
+          {user ? (
+            <div className="mt-2 space-y-4 text-sm text-slate-600 dark:text-slate-300">
+              <p>You are signed in as {user.email}, which is not an admin account.</p>
+              <button type="button" onClick={logout} className="btn-primary w-full sm:!min-h-[44px] sm:!text-sm">Sign out</button>
             </div>
-            <h2 className="text-xl font-extrabold tracking-tight">MyMoney Super Admin</h2>
-            <p className="text-xs text-slate-400">
-              Restricted portal for authorized administrators (<code className="text-emerald-400 font-mono">keerthivasan.220722@gmail.com</code>)
-            </p>
-          </div>
-
-          {user && !isAdmin && (
-            <div className="p-3 bg-rose-950/40 border border-rose-800 rounded-xl text-xs text-rose-300 space-y-1">
-              <p className="font-bold">Access Denied</p>
-              <p>You are logged in as <strong>{user.email}</strong>, which does not have administrator privileges.</p>
-              <button
-                onClick={logout}
-                className="mt-2 text-xs text-rose-400 hover:text-rose-200 underline font-semibold"
-              >
-                Sign out to login with Admin credentials
-              </button>
-            </div>
-          )}
-
-          {(!user || !isAdmin) && (
-            <form onSubmit={handleAdminLogin} className="space-y-4">
+          ) : (
+            <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  Admin Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={adminEmail}
-                  onChange={(e) => setAdminEmail(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
+                <label htmlFor="admin-email" className="form-label">Email</label>
+                <input id="admin-email" type="email" autoComplete="username" required value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} className="form-input min-h-[44px]" />
               </div>
-
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  Admin Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  placeholder="••••••••"
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
+                <label htmlFor="admin-password" className="form-label">Password</label>
+                <input id="admin-password" type="password" autoComplete="current-password" required value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} className="form-input min-h-[44px]" />
               </div>
-
-              {loginError && (
-                <div className="p-2.5 rounded-lg bg-rose-900/40 border border-rose-800 text-rose-300 text-xs text-center font-bold">
-                  {loginError}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={isLoggingIn}
-                className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs rounded-xl shadow-lg transition disabled:opacity-50 flex items-center justify-center gap-1.5"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                <span>{isLoggingIn ? 'Verifying Admin...' : 'Sign In to Super Admin'}</span>
-              </button>
-
-              <div className="text-center pt-2">
-                <a href="/" className="text-[11px] text-slate-400 hover:text-white flex items-center justify-center gap-1">
-                  <ArrowLeft className="w-3 h-3" /> Return to MyMoney App
-                </a>
-              </div>
+              {loginError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{loginError}</p>}
+              <button type="submit" disabled={isLoggingIn} className="btn-primary w-full sm:!min-h-[44px] sm:!text-sm">{isLoggingIn ? 'Signing in' : 'Sign in'}</button>
             </form>
           )}
+          <a href="/" className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm text-content-muted hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to MyMoney
+          </a>
         </div>
-      </div>
+      </main>
     );
   }
 
-  // Admin Authenticated View
+  const figures = stats && [
+    ['People', stats.total_users.toLocaleString()],
+    ['Expenses recorded', stats.total_expenses.toLocaleString()],
+    ['Money tracked', `₹${Math.round(stats.total_amount || 0).toLocaleString()}`]
+  ];
+  const isFirstLoad = isLoading && users.length === 0;
+  const rowButton = 'min-h-[44px] rounded-lg px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 md:min-h-[36px]';
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8 space-y-6">
-      {/* Top Header */}
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-indigo-600 flex items-center justify-center text-white shadow-xl shadow-emerald-500/20">
-            <Shield className="w-6 h-6" />
+    <div className="min-h-screen bg-surface text-slate-900 dark:bg-night dark:text-white">
+      <header className="border-b border-border-subtle bg-white dark:border-night-line dark:bg-night-raised">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
+          <img src="/app-icon-512.png" alt="" className="h-9 w-9 rounded-lg" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-base font-semibold">Admin</h1>
+            <p className="truncate text-xs text-content-muted dark:text-slate-400">{user.email}</p>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight">Super Admin Portal</h1>
-              <span className="text-[10px] bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-bold px-2 py-0.5 rounded-full uppercase">
-                Active Admin
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Logged in as <strong className="text-slate-200">{user.email}</strong> • Full system access to reset passwords & manage users
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={loadAdminData}
-            disabled={isLoading}
-            className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition"
-            title="Refresh Users"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
+          <button type="button" onClick={loadAdminData} disabled={isLoading} aria-label="Refresh" className="icon-btn">
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
-          <a
-            href="/"
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to MyMoney App
-          </a>
+          <a href="/" className="btn-secondary">Back to MyMoney</a>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Metric Cards Row */}
-        {stats && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-2xl flex items-center justify-between shadow-lg">
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Registered Users</p>
-                <p className="text-2xl font-extrabold text-white mt-1">{stats.total_users || users.length}</p>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-indigo-950/60 border border-indigo-800/50 flex items-center justify-center text-indigo-400">
-                <Users className="w-5 h-5" />
-              </div>
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          {(figures || [['People'], ['Expenses recorded'], ['Money tracked']]).map(([label, value]) => (
+            <div key={label} className="last:col-span-2 sm:last:col-span-1">
+              <dt className="text-sm text-content-muted dark:text-slate-400">{label}</dt>
+              <dd className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums">
+                {value ?? <span className="inline-block h-6 w-20 rounded bg-slate-200 dark:bg-night-control" />}
+              </dd>
             </div>
+          ))}
+        </dl>
 
-            <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-2xl flex items-center justify-between shadow-lg">
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total System Expenses</p>
-                <p className="text-2xl font-extrabold text-white mt-1">{stats.total_expenses}</p>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-emerald-950/60 border border-emerald-800/50 flex items-center justify-center text-emerald-400">
-                <FileText className="w-5 h-5" />
-              </div>
-            </div>
-
-            <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-2xl flex items-center justify-between shadow-lg">
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Volume Tracked</p>
-                <p className="text-2xl font-extrabold text-emerald-400 mt-1">₹{Number(stats.total_amount || 0).toLocaleString()}</p>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-amber-950/60 border border-amber-800/50 flex items-center justify-center text-amber-400">
-                <DollarSign className="w-5 h-5" />
-              </div>
-            </div>
+        {notice && (
+          <div role="status" className={`flex items-center justify-between gap-3 rounded-xl py-1 pl-4 pr-1 text-sm ${notice.type === 'success' ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100' : 'bg-rose-50 text-rose-900 dark:bg-rose-950 dark:text-rose-100'}`}>
+            <span className="min-w-0 break-words">{notice.message}</span>
+            <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="icon-btn shrink-0"><X className="h-4 w-4" /></button>
           </div>
         )}
 
-        {/* Reset Password Action Box */}
-        <div id="reset-form" className="bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/40 border border-indigo-900/50 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
-                <Key className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-white">Reset Any User's Password</h3>
-                <p className="text-[11px] text-slate-400">
-                  Select a user from the table below or type their email address to instantly assign a new password.
-                </p>
-              </div>
+        <section className="overflow-hidden rounded-card border border-border-subtle bg-white dark:border-night-line dark:bg-night-raised">
+          <div className="flex flex-col gap-3 border-b border-border-subtle p-4 dark:border-night-line sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-base font-semibold">{searchQuery ? `${filteredUsers.length} of ${users.length} people` : 'People'}</h2>
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <input type="search" aria-label="Search people" placeholder="Name or email" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="form-input min-h-[44px] !pl-9 md:min-h-[36px]" />
             </div>
-            <span className="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-bold uppercase">
-              Instant Bcrypt Update
-            </span>
           </div>
 
-          {resetStatus && (
-            <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
-              resetStatus.type === 'success' 
-                ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800' 
-                : 'bg-rose-950/60 text-rose-300 border border-rose-800'
-            }`}>
-              {resetStatus.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> : <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />}
-              <span>{resetStatus.message}</span>
+          {loadFailed && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+              <span>Could not load the latest list. The server may be waking up.</span>
+              <button type="button" onClick={loadAdminData} className="btn-secondary">Try again</button>
             </div>
           )}
 
-          <form onSubmit={handleResetPassword} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-5">
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                Target User Email
-              </label>
-              <input
-                type="email"
-                required
-                placeholder="user@example.com"
-                value={targetEmail}
-                onChange={(e) => setTargetEmail(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
-              />
-            </div>
+          <ul aria-busy={isLoading} className="divide-y divide-slate-100 dark:divide-night-line">
+            {isFirstLoad && Array.from({ length: 6 }, (_, i) => (
+              <li key={i} className="space-y-2 p-4" aria-hidden="true">
+                <span className="block h-4 w-40 rounded bg-slate-200 dark:bg-night-control" />
+                <span className="block h-3 w-56 rounded bg-slate-100 dark:bg-night-control/60" />
+              </li>
+            ))}
+            {!isLoading && !loadFailed && filteredUsers.length === 0 && (
+              <li className="p-8 text-center text-sm text-content-muted dark:text-slate-400">Nobody matches that search.</li>
+            )}
+            {filteredUsers.map((u) => (
+              <li key={u.id} className="flex flex-col gap-2 p-4 md:flex-row md:items-center md:gap-4 md:py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-sm font-semibold">
+                    <span className="truncate">{u.name || 'No name'}</span>
+                    {u.is_admin && <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Admin</span>}
+                  </p>
+                  <p className="truncate text-sm text-content-muted dark:text-slate-400">{u.email}</p>
+                </div>
+                <p className="text-sm tabular-nums text-content-muted dark:text-slate-400 md:w-64 md:text-right">
+                  {(u.expense_count || 0).toLocaleString()} {u.expense_count === 1 ? 'expense' : 'expenses'}
+                  {u.created_at && `, joined ${new Date(u.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`}
+                </p>
+                <div className="-ml-3 flex md:ml-0 md:w-48 md:justify-end">
+                  <button type="button" onClick={() => openReset(u.email)} aria-label={`Set password for ${u.email}`} className={`${rowButton} text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-night-control`}>Set password</button>
+                  {!u.is_admin && (
+                    <button type="button" onClick={() => handleAdminDeleteUser(u)} disabled={deletingUserId === u.id} aria-label={`Delete ${u.email}`} className={`${rowButton} text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-night-control`}>
+                      {deletingUserId === u.id ? 'Deleting' : 'Delete'}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
 
-            <div className="sm:col-span-4 relative">
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                New Password
-              </label>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                placeholder="Enter new password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 pr-9 text-xs text-white focus:outline-none focus:border-indigo-500"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-2.5 bottom-2 text-slate-400 hover:text-slate-200"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+      {targetEmail && (
+        <div className="sheet-backdrop">
+          <form role="dialog" aria-modal="true" aria-labelledby="reset-title" onSubmit={handleResetPassword} className="glass-modal sheet sm:max-w-sm">
+            <div>
+              <h2 id="reset-title" className="text-lg font-semibold">Set a new password</h2>
+              <p className="mt-1 break-words text-sm text-content-muted dark:text-slate-400">For {targetEmail}. Their old password stops working.</p>
             </div>
-
-            <div className="sm:col-span-3">
-              <button
-                type="submit"
-                disabled={isResetting || !targetEmail || !newPassword}
-                className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs rounded-xl shadow transition disabled:opacity-50 flex items-center justify-center gap-1.5"
-              >
-                <Key className="w-3.5 h-3.5" />
-                <span>{isResetting ? 'Updating...' : 'Set Password'}</span>
-              </button>
+            <div>
+              <label htmlFor="new-password" className="form-label">New password</label>
+              <div className="relative">
+                <input id="new-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" autoFocus required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="form-input min-h-[44px] !pr-12" />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="icon-btn absolute right-0 top-1/2 -translate-y-1/2">
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            {resetStatus && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{resetStatus.message}</p>}
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setTargetEmail('')} className="btn-secondary flex-1 sm:!min-h-[40px]">Cancel</button>
+              <button type="submit" disabled={isResetting || !newPassword} className="btn-primary flex-1 sm:!min-h-[40px]">{isResetting ? 'Saving' : 'Set password'}</button>
             </div>
           </form>
         </div>
-
-        {/* Registered Users Table */}
-        {deleteStatus && (
-          <div className={`p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-lg ${
-            deleteStatus.type === 'success' 
-              ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-800' 
-              : 'bg-rose-950/70 text-rose-300 border border-rose-800'
-          }`}>
-            <div className="flex items-center gap-2">
-              {deleteStatus.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> : <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />}
-              <span>{deleteStatus.message}</span>
-            </div>
-            <button 
-              onClick={() => setDeleteStatus(null)}
-              className="text-[11px] underline opacity-80 hover:opacity-100"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-          <div className="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Users className="w-4 h-4 text-emerald-400" /> All Platform Users ({filteredUsers.length})
-              </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Manage accounts, reset credentials, or permanently delete user profiles.
-              </p>
-            </div>
-
-            <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search name or email..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/60 text-slate-400 uppercase text-[10px] font-bold border-b border-slate-800">
-                <tr>
-                  <th className="px-4 py-3">User</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Expenses</th>
-                  <th className="px-4 py-3">Joined Date</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {isLoading ? (
-                  <tr>
-                    <td colSpan="6" className="text-center py-8 text-slate-400">
-                      <div className="flex items-center justify-center gap-2">
-                        <RefreshCw className="w-4 h-4 animate-spin text-emerald-400" />
-                        <span>Loading platform users...</span>
-                      </div>
-                    </td>
-                  </tr>
-                ) : filteredUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="text-center py-8 text-slate-500 italic">
-                      No users match your search query "{searchQuery}".
-                    </td>
-                  </tr>
-                ) : (
-                  filteredUsers.map((u) => {
-                    const isUserAdmin = ADMIN_EMAILS.includes(u.email?.trim().toLowerCase());
-                    return (
-                      <tr key={u.id} className="hover:bg-slate-800/40 transition">
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-[10px]">
-                              {(u.name || u.email || '?')[0].toUpperCase()}
-                            </div>
-                            <span className="font-bold text-white">{u.name || 'Unnamed User'}</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-slate-300">
-                          {u.email}
-                        </td>
-                        <td className="px-4 py-3">
-                          {isUserAdmin ? (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase">
-                              Admin
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-slate-800 text-slate-400 uppercase">
-                              User
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 font-semibold text-slate-300">
-                          {u.expense_count !== undefined ? `${u.expense_count} items` : '—'}
-                        </td>
-                        <td className="px-4 py-3 text-slate-400 text-[11px]">
-                          {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              onClick={() => {
-                                setTargetEmail(u.email);
-                                const el = document.getElementById('reset-form');
-                                if (el) el.scrollIntoView({ behavior: 'smooth' });
-                              }}
-                              className="px-2.5 py-1 bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white rounded-lg text-[10px] font-bold border border-indigo-500/30 transition whitespace-nowrap"
-                            >
-                              Reset Password
-                            </button>
-                            {!isUserAdmin && (
-                              <button
-                                onClick={() => handleAdminDeleteUser(u)}
-                                disabled={deletingUserId === u.id}
-                                className="px-2.5 py-1 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white rounded-lg text-[10px] font-bold border border-rose-500/30 transition flex items-center gap-1 disabled:opacity-50 whitespace-nowrap"
-                                title={`Permanently delete user ${u.email} and all their records`}
-                              >
-                                <Trash2 className="w-3 h-3" />
-                                <span>{deletingUserId === u.id ? 'Deleting...' : 'Delete'}</span>
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+      )}
+      <ConfirmModal />
     </div>
   );
 }
-

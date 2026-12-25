@@ -42,6 +42,8 @@ def matches(doc, query):
 
 
 def _value(doc, expr):
+    if isinstance(expr, dict) and "$ifNull" in expr:
+        return next((v for v in (_value(doc, part) for part in expr["$ifNull"]) if v is not None), None)
     return doc.get(expr[1:]) if isinstance(expr, str) and expr.startswith("$") else expr
 
 

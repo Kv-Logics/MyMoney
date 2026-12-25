@@ -424,11 +424,16 @@ def admin_list_users(current_user: dict = Depends(get_current_user)):
     _assert_admin(current_user)
     users_col = get_collection("users")
     expenses_col = get_collection("expenses")
-    users = list(users_col.find({}, {"password": 0, "api_key_hash": 0}).sort("created_at", -1))
-    
+    users = list(users_col.find({}, {field: 0 for field in PRIVATE_USER_FIELDS}).sort("created_at", -1))
+
+    # One query for everyone, not one per person. Old records use userId instead of user_id.
+    counts = {}
+    owner = {"$ifNull": ["$user_id", "$userId"]}
+    for row in expenses_col.aggregate([{"$group": {"_id": owner, "count": {"$sum": 1}}}]):
+        counts[str(row["_id"])] = row["count"]
+
     for u in users:
-        u_id = str(u["_id"])
-        u["expense_count"] = expenses_col.count_documents({"$or": [{"user_id": u_id}, {"userId": u_id}]})
+        u["expense_count"] = counts.get(str(u["_id"]), 0)
         u["is_admin"] = (u.get("email") or "").strip().lower() in ADMIN_EMAILS
 
     return serialize_docs(users)
