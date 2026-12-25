@@ -38,6 +38,13 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/downloads/mymoney.apk",
+      "destination": "https://github.com/Kv-Logics/MyMoney/releases/latest/download/app-release.apk",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]
