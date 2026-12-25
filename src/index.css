@@ -237,6 +237,11 @@ select:-webkit-autofill {
   .items-end > .glass-modal, .sheet { animation: sheet-up 0.36s cubic-bezier(0.32, 0.72, 0, 1); }
 }
 
+/* App opening screen: a short bar that slides until the data is in */
+@keyframes opening-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.opening-track { @apply block h-1 w-32 overflow-hidden rounded-full bg-white/20; }
+.opening-track > span { @apply block h-full w-2/5 rounded-full bg-forest-mint; animation: opening-slide 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

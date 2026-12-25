@@ -2,32 +2,17 @@ import { Capacitor } from '@capacitor/core';
 
 export const isNative = Capacitor.isNativePlatform();
 
-export async function initCapacitor({ theme, onBackPress }) {
+export async function initCapacitor({ onBackPress }) {
   if (!isNative) return;
 
   try {
-    const { StatusBar, Style } = await import('@capacitor/status-bar');
     const { SplashScreen } = await import('@capacitor/splash-screen');
     const { App } = await import('@capacitor/app');
 
     // 1. Hide splash screen smoothly
     await SplashScreen.hide();
 
-    // 2. Set Status Bar matching theme
-    const isDark = theme === 'dark' || document.documentElement.classList.contains('dark');
-    try {
-      await StatusBar.setStyle({
-        style: isDark ? Style.Dark : Style.Light
-      });
-      await StatusBar.setBackgroundColor({
-        color: isDark ? '#141518' : '#ffffff'
-      });
-      await StatusBar.setOverlaysWebView({ overlay: false });
-    } catch (sbErr) {
-      console.warn('Status bar styling error:', sbErr);
-    }
-
-    // 3. Hardware Back button handling
+    // 2. Hardware Back button handling
     App.removeAllListeners();
     App.addListener('backButton', ({ canGoBack }) => {
       if (onBackPress && typeof onBackPress === 'function') {
@@ -45,16 +30,17 @@ export async function initCapacitor({ theme, onBackPress }) {
   }
 }
 
-export async function updateNativeStatusBar(theme) {
+export async function updateNativeStatusBar(theme, isOpening = false) {
   if (!isNative) return;
   try {
     const { StatusBar, Style } = await import('@capacitor/status-bar');
-    const isDark = theme === 'dark' || document.documentElement.classList.contains('dark');
+    const isDark = theme === 'dark';
+    await StatusBar.setOverlaysWebView({ overlay: false });
     await StatusBar.setStyle({
-      style: isDark ? Style.Dark : Style.Light
+      style: isDark || isOpening ? Style.Dark : Style.Light
     });
     await StatusBar.setBackgroundColor({
-      color: isDark ? '#141518' : '#ffffff'
+      color: isOpening ? '#063f2f' : isDark ? '#0b0c0e' : '#f8fafc'
     });
   } catch (err) {
     console.warn('Status bar update note:', err);

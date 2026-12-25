@@ -25,10 +25,18 @@ import PocketMoneyHistory from './components/PocketMoneyHistory';
 import AutoUpdateChecker from './components/AutoUpdateChecker';
 import ResetPasswordStandalone from './components/ResetPasswordStandalone';
 import SuperAdminPage from './components/SuperAdminPage';
+import AppOpening from './components/app/AppOpening';
+import AppHeader from './components/app/AppHeader';
+import AppHome from './components/app/AppHome';
+import AppMenu from './components/app/AppMenu';
+import AppBottomBar from './components/app/AppBottomBar';
+import { useUpdateWatcher } from './native/appUpdate';
+import { isAppUi } from './api';
 import { initCapacitor, updateNativeStatusBar } from './native/capacitor';
 
 function MainContent() {
-  const { activeTab, setActiveTab, isMobileMenuOpen, setIsMobileMenuOpen, theme } = useApp();
+  const { activeTab, setActiveTab, isMobileMenuOpen, setIsMobileMenuOpen, theme, appState } = useApp();
+  useUpdateWatcher();
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [expenseModalData, setExpenseModalData] = useState(null);
   const [isProfitModalOpen, setIsProfitModalOpen] = useState(false);
@@ -41,7 +49,6 @@ function MainContent() {
 
   useEffect(() => {
     initCapacitor({
-      theme,
       onBackPress: () => {
         if (isQuickActionOpen) {
           setIsQuickActionOpen(false);
@@ -78,7 +85,7 @@ function MainContent() {
         return false;
       }
     });
-  }, [theme, isQuickActionOpen, pocketMoneyForm, isPocketMoneyHistoryOpen, isExpenseModalOpen, isProfitModalOpen, isMcpModalOpen, isMobileMenuOpen, activeTab]);
+  }, [isQuickActionOpen, pocketMoneyForm, isPocketMoneyHistoryOpen, isExpenseModalOpen, isProfitModalOpen, isMcpModalOpen, isMobileMenuOpen, activeTab]);
 
   const mainRef = useRef(null);
   useEffect(() => {
@@ -86,8 +93,8 @@ function MainContent() {
   }, [activeTab]);
 
   useEffect(() => {
-    updateNativeStatusBar(theme);
-  }, [theme]);
+    updateNativeStatusBar(theme, appState !== 'READY');
+  }, [theme, appState]);
 
   const handleOpenExpenseModal = (data = null) => {
     setExpenseModalData(data);
@@ -111,34 +118,52 @@ function MainContent() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-night transition-colors duration-200">
-      {/* Server Wakeup Particle Loading Animation */}
-      <ServerWakeupOverlay />
+      {isAppUi ? <AppOpening /> : (
+        <>
+          {/* Server Wakeup Particle Loading Animation */}
+          <ServerWakeupOverlay />
 
-      {/* Auto Update Checker From GitHub Releases */}
-      <AutoUpdateChecker />
+          {/* Auto Update Checker From GitHub Releases */}
+          <AutoUpdateChecker />
 
-      {/* Mobile Sidebar Backdrop */}
-      {isMobileMenuOpen && (
-        <div 
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 md:hidden"
-          onClick={() => setIsMobileMenuOpen(false)}
-        />
+          {/* Mobile Sidebar Backdrop */}
+          {isMobileMenuOpen && (
+            <div 
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 md:hidden"
+              onClick={() => setIsMobileMenuOpen(false)}
+            />
+          )}
+
+          {/* Sidebar */}
+          <Sidebar />
+        </>
       )}
-
-      {/* Sidebar */}
-      <Sidebar />
 
       {/* Main View Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <Header 
-          onOpenExpenseModal={() => handleOpenExpenseModal(null)}
-          onOpenQuickActions={() => setIsQuickActionOpen(true)}
-          onOpenMcpGuide={() => setIsMcpModalOpen(true)}
-        />
+        {/* The app's menu covers this area and leaves the bottom bar in reach */}
+        <div className="relative flex-1 flex flex-col min-h-0">
+        {isAppUi && <AppMenu />}
+        {isAppUi ? activeTab !== 'dashboard' && <AppHeader /> : (
+          <Header 
+            onOpenExpenseModal={() => handleOpenExpenseModal(null)}
+            onOpenQuickActions={() => setIsQuickActionOpen(true)}
+            onOpenMcpGuide={() => setIsMcpModalOpen(true)}
+          />
+        )}
 
-        <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6">
+        <main ref={mainRef} className={`flex-1 overflow-y-auto overflow-x-hidden ${isAppUi ? 'px-5 py-4' : 'p-4 md:p-6'}`}>
           <div key={activeTab} className="page-enter space-y-4 md:space-y-6">
-          {activeTab === 'dashboard' && (
+          {activeTab === 'dashboard' && isAppUi && (
+            <AppHome
+              onAddExpense={() => handleOpenExpenseModal(null)}
+              onAddEarnings={() => handleOpenProfitModal(null)}
+              onOpenPocketMoneyModal={() => setPocketMoneyForm({})}
+              onOpenPocketMoneyHistory={() => setIsPocketMoneyHistoryOpen(true)}
+            />
+          )}
+
+          {activeTab === 'dashboard' && !isAppUi && (
             <Dashboard
               onOpenPocketMoneyModal={() => setPocketMoneyForm({})}
               onOpenPocketMoneyHistory={() => setIsPocketMoneyHistoryOpen(true)}
@@ -167,9 +192,10 @@ function MainContent() {
           {activeTab === 'settings' && <SettingsPage />}
           </div>
         </main>
+        </div>
 
         {/* Clean Mobile Bottom Navigation Bar with authentic ChatGPT button */}
-        <MobileBottomNav />
+        {isAppUi ? <AppBottomBar onAddExpense={() => handleOpenExpenseModal(null)} /> : <MobileBottomNav />}
       </div>
 
       {/* Quick Action Sheet Modal (1. Add Expense, 2. Record Profit, 3. Pocket Money) */}

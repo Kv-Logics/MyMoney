@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { API_BASE, fetchWithAuth, saveSession, clearSession, SESSION_RENEWED } from '../api';
+import { API_BASE, isAppUi, fetchWithAuth, saveSession, clearSession, SESSION_RENEWED } from '../api';
+import { localDateStr } from '../pocketMoney';
 
 const AppContext = createContext();
 
@@ -44,7 +45,7 @@ export function AppProvider({ children }) {
   const isRecentlyAwake = sessionStorage.getItem('isBackendAwake') === 'true';
 
   // System Design Readiness Enum: 'INITIALIZING' | 'READY' | 'ERROR'
-  const [appState, setAppState] = useState((isRecentlyAwake && cachedDataStr) ? 'READY' : 'INITIALIZING');
+  const [appState, setAppState] = useState(((isRecentlyAwake || isAppUi) && cachedDataStr) ? 'READY' : 'INITIALIZING');
   const [appError, setAppError] = useState(null);
 
   // Collections
@@ -81,6 +82,7 @@ export function AppProvider({ children }) {
 
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [isServerAwake, setIsServerAwake] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(!localStorage.getItem('mymoney_token'));
 
@@ -121,7 +123,7 @@ export function AppProvider({ children }) {
 
   const loadAllDataInternal = async (authToken = token) => {
     if (authToken === 'guest_token_demo') {
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = localDateStr();
       const mockExpenses = [
         { _id: 'g1', title: 'Groceries & Provisions', amount: 850, category: 'Food', payment_method: 'UPI', date: todayStr },
         { _id: 'g2', title: 'Travel & Metro Card', amount: 200, category: 'Travel', payment_method: 'Cash', date: todayStr }
@@ -284,7 +286,11 @@ export function AppProvider({ children }) {
     const awakeTimestamp = parseInt(sessionStorage.getItem('backendAwakeTimestamp') || '0', 10);
     const isRecentlyAwake = Date.now() - awakeTimestamp < 5 * 60 * 1000;
 
+    // The app opens straight on the saved records and brings them up to date behind the scenes
+    const showsSaved = isAppUi && hasCache;
+    setIsSyncing(true);
     setAppState(prev => {
+      if (showsSaved) return 'READY';
       if (prev === 'READY' && isRecentlyAwake && hasCache) return 'READY';
       return 'INITIALIZING';
     });
@@ -325,6 +331,8 @@ export function AppProvider({ children }) {
           }
         } catch (e) {
           if (!navigator.onLine) {
+            setIsSyncing(false);
+            if (showsSaved) return;
             setAppError('You appear to be offline. Please check your internet connection.');
             setAppState('ERROR');
             return;
@@ -353,6 +361,8 @@ export function AppProvider({ children }) {
       } else {
         setAppError('Backend server connection timed out or is warming up. Please check your connection or click Retry.');
       }
+    } finally {
+      setIsSyncing(false);
     }
   }, []);
 
@@ -577,7 +587,7 @@ export function AppProvider({ children }) {
       sharedByList, setSharedByList,
       auditLogs, setAuditLogs,
       isOffline,
-      isServerAwake, setIsServerAwake,
+      isServerAwake, setIsServerAwake, isSyncing,
       isVoiceModalOpen, setIsVoiceModalOpen,
       isAuthModalOpen, setIsAuthModalOpen,
       settings, setSettings,
