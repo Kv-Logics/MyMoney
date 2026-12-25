@@ -1,17 +1,15 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
-import { AppLauncher } from '@capacitor/app-launcher';
 import { isNativeApp } from '../api';
 
 const LATEST_URL = 'https://api.github.com/repos/Kv-Logics/MyMoney/releases/latest';
-const RELEASES_PAGE = 'https://github.com/Kv-Logics/MyMoney/releases/latest';
 const DISMISSED_KEY = 'mymoney_update_dismissed';
 const HOUR = 60 * 60 * 1000;
 
 const Native = registerPlugin('AppUpdate');
 
-// status: idle | checking | current | available | downloading | permission | ready | error
+// status: idle | checking | current | available | downloading | permission | installing | ready | error
 // failed says what went wrong: 'check' | 'download' | 'install'
 let state = {
   status: 'idle', installed: '', latest: '', size: '', url: '', percent: 0, error: '', failed: '',
@@ -36,7 +34,7 @@ export function isNewerVersion(remote, local) {
   return false;
 }
 
-const isBusy = () => ['checking', 'downloading', 'permission', 'ready'].includes(state.status);
+const isBusy = () => ['checking', 'downloading', 'permission', 'installing', 'ready'].includes(state.status);
 
 export async function checkForUpdate() {
   if (isBusy()) return;
@@ -65,9 +63,11 @@ export async function checkForUpdate() {
 }
 
 export async function installUpdate() {
+  if (state.status === 'installing') return;
+  set({ status: 'installing', error: '', failed: '' });
   try {
     const { needsPermission } = await Native.install();
-    set({ status: needsPermission ? 'permission' : 'ready', error: '', failed: '' });
+    if (needsPermission) set({ status: 'permission' });
   } catch (err) {
     set({ status: 'error', failed: 'install', error: err.message });
   }
@@ -101,11 +101,6 @@ export async function allowInstalls() {
   }
 }
 
-export async function openReleasePage() {
-  const { completed } = await AppLauncher.openUrl({ url: RELEASES_PAGE }).catch(() => ({ completed: false }));
-  if (!completed) set({ status: 'error', failed: 'install', error: 'No browser could be opened on this phone.' });
-}
-
 export function dismissUpdate() {
   localStorage.setItem(DISMISSED_KEY, state.latest);
   set({ dismissed: state.latest });
@@ -116,6 +111,14 @@ export function useUpdateWatcher() {
   useEffect(() => {
     if (!isNativeApp) return undefined;
     checkForUpdate();
+    // A finished install closes the app, so only the other endings come back here
+    const failure = Native.addListener('installFailed', ({ cancelled, noSpace }) => {
+      if (cancelled) set({ status: 'ready' });
+      else set({
+        status: 'error', failed: 'install',
+        error: noSpace ? 'Your phone is out of space. Free some up and try again.' : 'Android could not install the update. Try again.'
+      });
+    });
     const timer = setInterval(checkForUpdate, HOUR);
     const handleReturn = () => {
       if (document.visibilityState === 'visible' && state.status === 'permission') installUpdate();
@@ -123,6 +126,7 @@ export function useUpdateWatcher() {
     document.addEventListener('visibilitychange', handleReturn);
     return () => {
       clearInterval(timer);
+      failure.then((listener) => listener.remove());
       document.removeEventListener('visibilitychange', handleReturn);
     };
   }, []);

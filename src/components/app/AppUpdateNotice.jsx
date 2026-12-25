@@ -1,7 +1,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import {
-  allowInstalls, cancelUpdate, checkForUpdate, dismissUpdate, installUpdate, openReleasePage, startUpdate, useAppUpdate
+  allowInstalls, cancelUpdate, checkForUpdate, dismissUpdate, installUpdate, startUpdate, useAppUpdate
 } from '../../native/appUpdate';
 
 const mainButton = 'min-h-[48px] px-5 rounded-xl bg-emerald-700 text-white text-sm font-semibold active:opacity-80 dark:bg-emerald-600';
@@ -35,6 +35,14 @@ function Steps({ update }) {
       </>
     );
   }
+  if (status === 'installing') {
+    return (
+      <>
+        <p className="text-base font-medium">Installing version {latest}</p>
+        <p className="mt-1 text-sm text-content-muted dark:text-slate-400">MyMoney closes when it is done. Open it again to use the new version.</p>
+      </>
+    );
+  }
   if (status === 'ready') {
     return (
       <>
@@ -49,10 +57,7 @@ function Steps({ update }) {
       <>
         <p className="text-base font-medium">{failed === 'check' ? 'Update check failed' : 'The update stopped'}</p>
         <p className="mt-1 text-sm text-content-muted dark:text-slate-400">{error}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button type="button" onClick={retry} className={mainButton}>Try again</button>
-          <button type="button" onClick={openReleasePage} className={quietButton}>Open in browser</button>
-        </div>
+        <button type="button" onClick={retry} className={`${mainButton} mt-3`}>Try again</button>
       </>
     );
   }
@@ -69,7 +74,7 @@ function Steps({ update }) {
 export function AppUpdateNotice() {
   const update = useAppUpdate();
   const { status, latest, dismissed, failed } = update;
-  const isOpen = ['downloading', 'permission', 'ready'].includes(status)
+  const isOpen = ['downloading', 'permission', 'installing', 'ready'].includes(status)
     || (status === 'available' && dismissed !== latest)
     || (status === 'error' && failed !== 'check');
   if (!isOpen) return null;
