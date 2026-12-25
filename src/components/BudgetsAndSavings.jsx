@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { localDateStr } from '../pocketMoney';
 import CategoryIcon from './CategoryIcon';
 import { API_BASE, fetchWithAuth } from '../api';
 import { PieChart, Plus, Edit3, Target, PiggyBank, X, Trash2, ArrowUpRight, CheckCircle2 } from 'lucide-react';
@@ -25,7 +26,7 @@ export default function BudgetsAndSavings() {
   const [contributeAmount, setContributeAmount] = useState('');
 
   // Calculate real current month spending
-  const currentMonth = new Date().toISOString().slice(0, 7); // 'YYYY-MM'
+  const currentMonth = localDateStr().slice(0, 7); // 'YYYY-MM'
   const currentMonthExpenses = expenses.filter(e => e.date && e.date.startsWith(currentMonth));
   const totalMonthSpent = currentMonthExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
 

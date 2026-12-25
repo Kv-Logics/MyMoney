@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { localDateStr } from '../pocketMoney';
 import CategoryIcon from './CategoryIcon';
 import AnimatedAmount from './AnimatedAmount';
 import { API_BASE, fetchWithAuth } from '../api';
@@ -128,7 +129,7 @@ export default function Expenses({ onOpenExpenseModal }) {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateStr();
     link.href = url;
     link.setAttribute('download', `mymoney_expenses_${today}.csv`);
     document.body.appendChild(link);

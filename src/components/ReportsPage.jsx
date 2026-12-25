@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { localDateStr } from '../pocketMoney';
 import { useApp } from '../context/AppContext';
 import { API_BASE, fetchWithAuth } from '../api';
 import { Download, Play, RefreshCw, FileText, Calendar } from 'lucide-react';
@@ -8,8 +9,8 @@ export default function ReportsPage() {
 
   const getDefaultDates = () => {
     const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-    const today = now.toISOString().slice(0, 10);
+    const firstDay = localDateStr(new Date(now.getFullYear(), now.getMonth(), 1));
+    const today = localDateStr(now);
     return { firstDay, today };
   };
 

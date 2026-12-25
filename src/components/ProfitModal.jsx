@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { localDateStr } from '../pocketMoney';
 import { API_BASE, fetchWithAuth } from '../api';
 import { TrendingUp, X, Check, DollarSign } from 'lucide-react';
 
 export default function ProfitModal({ isOpen, onClose, initialData = null }) {
   const { setDailyProfits, setProfitSummary, settings } = useApp();
 
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(localDateStr());
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,11 +19,11 @@ export default function ProfitModal({ isOpen, onClose, initialData = null }) {
       setError('');
       setSuccess(false);
       if (initialData) {
-        setDate(initialData.date || new Date().toISOString().split('T')[0]);
+        setDate(initialData.date || localDateStr());
         setAmount(initialData.amount !== undefined ? String(initialData.amount) : '');
         setNote(initialData.note || '');
       } else {
-        setDate(new Date().toISOString().split('T')[0]);
+        setDate(localDateStr());
         setAmount('');
         setNote('');
       }
@@ -98,9 +99,9 @@ export default function ProfitModal({ isOpen, onClose, initialData = null }) {
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-800 dark:text-white">
-                {initialData ? 'Edit Daily Profit Entry' : "Record Today's Profit"}
+                {initialData ? 'Edit earnings' : 'Record earnings'}
               </h3>
-              <p className="text-[11px] text-slate-400">Track isolated revenue without mixing expenses</p>
+              <p className="text-[11px] text-slate-400">What you earned on this day</p>
             </div>
           </div>
           <button

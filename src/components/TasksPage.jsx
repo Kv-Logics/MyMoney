@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { localDateStr } from '../pocketMoney';
 import { API_BASE, fetchWithAuth } from '../api';
 import { CheckSquare, Plus, Folder, Calendar, Trash2, X } from 'lucide-react';
 
@@ -13,7 +14,7 @@ export default function TasksPage() {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Work');
   const [priority, setPriority] = useState('MEDIUM');
-  const [dueDate, setDueDate] = useState(new Date().toISOString().split('T')[0]);
+  const [dueDate, setDueDate] = useState(localDateStr());
   
   const [newItemText, setNewItemText] = useState('');
   const [newItemDate, setNewItemDate] = useState('');
@@ -219,7 +220,7 @@ export default function TasksPage() {
               setTitle('');
               setCategory('Work');
               setPriority('MEDIUM');
-              setDueDate(new Date().toISOString().split('T')[0]);
+              setDueDate(localDateStr());
               setDraftChecklist([]);
             }} className="space-y-4">
               
