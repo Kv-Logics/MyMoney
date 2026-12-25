@@ -2,10 +2,14 @@ import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { summariseHome } from '../../homeSummary';
+import { sumOf, weekOf } from '../../expenseDays';
 import { shortDate, summarisePocketMoney } from '../../pocketMoney';
 import { categoryStyle } from '../CategoryIcon';
 import AnimatedAmount from '../AnimatedAmount';
 import { AppUpdateNotice } from './AppUpdateNotice';
+import DaySlots from './DaySlots';
+import PeriodNav from './PeriodNav';
+import { useSwipe } from './useSwipe';
 
 const SHOWN_CATEGORIES = 5;
 const SHOWN_GOALS = 3;
@@ -15,57 +19,50 @@ const muted = 'text-sm text-content-muted dark:text-slate-400';
 
 const dayName = (date, options) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, options);
 
-function FlowRow({ label, amount, share, colour }) {
-  return (
-    <div>
-      <div className="flex justify-between gap-3 text-sm">
-        <span className="text-white/80">{label}</span>
-        <span className="font-medium tabular-nums">{amount}</span>
-      </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
-        <div className={`bar-right h-full rounded-full ${colour}`} style={{ width: `${share * 100}%` }} />
-      </div>
-    </div>
-  );
-}
-
-// Leads with what was kept. Until money in is recorded, it shows what moved and asks for the other half.
-function MonthCard({ home, money, isSyncing, onAddEarnings }) {
+// Counts the habit, not income: a day you write down is a day won, whatever was spent.
+function MonthCard({ home, money, isSyncing, onOpenGoals }) {
   const month = dayName(home.today, { month: 'long' });
-  const hasKept = home.kept > 0;
-  const amount = hasKept ? home.kept : home.moneyOut;
-  const widest = Math.max(home.moneyIn, home.moneyOut, 1);
-  // Long amounts step down in size so the number stays on one line
-  const { length } = money(amount);
-  const amountSize = length > 10 ? 'text-3xl' : length > 8 ? 'text-4xl' : 'text-5xl';
+  const wins = [
+    home.setAside > 0 && `${money(home.setAside)} set aside for what you are building.`,
+    home.lighter > 0 && `${money(home.lighter)} lighter than this point last month.`
+  ].filter(Boolean);
 
   return (
     <section className="rounded-card bg-forest p-5 text-white">
       <div className="flex justify-between gap-3 text-sm text-white/80">
-        <h2>{hasKept ? `Kept in ${month}` : `Moved in ${month}`}</h2>
+        <h2>Money days in {month}</h2>
         {isSyncing && <span role="status">Updating</span>}
       </div>
-      <p className={`mt-1 ${amountSize} font-medium leading-tight tracking-tight tabular-nums`}>
-        <AnimatedAmount id="app-month" value={amount} prefix={money.currency} />
+      <p className="mt-1 text-5xl font-medium leading-tight tracking-tight tabular-nums">
+        <AnimatedAmount id="app-days" value={home.tracked} prefix="" />
       </p>
-      {hasKept && (
-        <p className="mt-1 text-base">
-          {home.growth > 0
-            ? `${money(home.growth)} more than last month`
-            : `${Math.floor((home.kept / home.moneyIn) * 100)}% of what came in is still yours`}
-        </p>
-      )}
-
-      {home.moneyIn > 0 && (
-        <div className="mt-6 space-y-4">
-          <FlowRow label="Money in" amount={money(home.moneyIn)} share={home.moneyIn / widest} colour="bg-forest-mint" />
-          <FlowRow label="Money out" amount={money(home.moneyOut)} share={home.moneyOut / widest} colour="bg-white/70" />
-        </div>
-      )}
-      {home.moneyIn <= 0 && <p className="mt-1 text-base text-white/90">Record what came in to see what you keep.</p>}
-      <button type="button" onClick={onAddEarnings} className="mt-5 min-h-[48px] w-full rounded-xl bg-white px-4 text-base font-semibold text-forest active:opacity-80">
-        Record earnings
+      <div className="mt-3 flex gap-[3px]" aria-hidden="true">
+        {Array.from({ length: home.daysInMonth }, (_, i) => (
+          <span key={i} className={`h-6 flex-1 rounded-sm ${home.trackedDays[i] ? 'bg-forest-mint' : i < home.trackedDays.length ? 'bg-white/25' : 'bg-white/10'}`} />
+        ))}
+      </div>
+      <p className="mt-4 text-base">
+        {home.tracked === 0
+          ? 'Big money starts with knowing the small money. Write down one thing today.'
+          : 'You know where your money went on each of these days. That is how wealth is run.'}
+      </p>
+      {wins.map((win) => <p key={win} className="mt-2 text-base text-forest-mint tabular-nums">{win}</p>)}
+      <button type="button" onClick={onOpenGoals} className="mt-5 min-h-[48px] w-full rounded-xl bg-white px-4 text-base font-semibold text-forest active:opacity-80">
+        Put money towards a goal
       </button>
+    </section>
+  );
+}
+
+function Today({ home, money, onOpenExpense }) {
+  const { expenses } = useApp();
+  return (
+    <section>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className={heading}>Today</h2>
+        <span className="text-lg font-medium tabular-nums text-slate-900 dark:text-white">{money(sumOf(expenses.filter((e) => e.date === home.today)))}</span>
+      </div>
+      <DaySlots date={home.today} onOpenExpense={onOpenExpense} />
     </section>
   );
 }
@@ -99,49 +96,78 @@ function Building({ home, money, onOpenGoals }) {
   );
 }
 
-function Week({ home, money }) {
-  const [picked, setPicked] = useState(home.today);
-  const day = home.days.find((d) => d.date === picked) || home.days[6];
-  const highest = Math.max(1, ...home.days.map((d) => d.total));
+// Swipe or use the arrows to change week. Tap a day to see everything recorded on it.
+function Week({ money, today, onOpenExpense }) {
+  const { expenses } = useApp();
+  const [offset, setOffset] = useState(0);
+  const [picked, setPicked] = useState(today);
+  const week = weekOf(expenses, offset);
+  const items = expenses.filter((e) => e.date === picked);
+
+  const goTo = (by) => {
+    if (offset + by > 0) return;
+    const { days } = weekOf(expenses, offset + by);
+    setOffset(offset + by);
+    setPicked(offset + by === 0 ? today : (days.filter((d) => d.count > 0).pop() || days[6]).date);
+  };
+  const swipe = useSwipe({ onBack: () => goTo(-1), onForward: () => goTo(1) });
+  const name = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : `${shortDate(week.days[0].date)} to ${shortDate(week.days[6].date)}`;
 
   return (
     <section>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className={heading}>Last 7 days</h2>
-        <span className="text-lg font-medium tabular-nums text-slate-900 dark:text-white">{money(home.weekTotal)}</span>
+      <div {...swipe}>
+        <div className="flex items-center justify-between gap-2">
+          <PeriodNav unit="week" label={name} onBack={() => goTo(-1)} onForward={() => goTo(1)} isLatest={offset === 0} />
+          <span className="shrink-0 text-lg font-medium tabular-nums text-slate-900 dark:text-white">{money(week.total)}</span>
+        </div>
+        <div key={offset} className="mt-2 flex gap-1">
+          {week.days.map((d) => {
+            const isPicked = d.date === picked;
+            return (
+              <button
+                key={d.date}
+                type="button"
+                disabled={d.date > today && d.count === 0}
+                onClick={() => setPicked(d.date)}
+                aria-pressed={isPicked}
+                aria-label={`${dayName(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}, ${money(d.total)}`}
+                className="flex min-w-0 flex-1 flex-col items-center rounded-lg pb-1 pt-2 active:bg-slate-100 disabled:opacity-40 dark:active:bg-night-control"
+              >
+                <span className="flex h-24 w-full items-end px-1.5">
+                  <span
+                    className={`bar-up w-full rounded-md ${isPicked ? 'bg-emerald-700 dark:bg-emerald-400' : 'bg-emerald-700/25 dark:bg-emerald-400/30'}`}
+                    style={{ height: `${Math.min(100, Math.max(4, (d.total / (week.highest || d.total || 1)) * 100))}%` }}
+                  />
+                </span>
+                <span className={`mt-2 text-xs ${isPicked ? 'font-semibold text-slate-900 dark:text-white' : 'text-content-muted dark:text-slate-400'}`}>
+                  {dayName(d.date, { weekday: 'short' })}
+                </span>
+                <span className={`text-xs tabular-nums ${isPicked ? 'font-semibold text-slate-900 dark:text-white' : 'text-content-muted dark:text-slate-400'}`}>{Number(d.date.slice(8))}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <p className={`${muted} tabular-nums`}>{money(Math.round(home.weekTotal / 7))} a day on average, without rent</p>
-
-      <div className="mt-3 flex gap-1">
-        {home.days.map((d) => {
-          const isPicked = d.date === day.date;
-          return (
-            <button
-              key={d.date}
-              type="button"
-              onClick={() => setPicked(d.date)}
-              aria-pressed={isPicked}
-              aria-label={`${dayName(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}, ${money(d.total)}`}
-              className="flex flex-1 flex-col items-center rounded-lg pb-1 pt-2 active:bg-slate-100 dark:active:bg-night-control"
-            >
-              <span className="flex h-24 w-full items-end px-1.5">
-                <span
-                  className={`bar-up w-full rounded-md ${isPicked ? 'bg-emerald-700 dark:bg-emerald-400' : 'bg-emerald-700/25 dark:bg-emerald-400/30'}`}
-                  style={{ height: `${Math.max(4, (d.total / highest) * 100)}%` }}
-                />
-              </span>
-              <span className={`mt-2 text-xs ${isPicked ? 'font-semibold text-slate-900 dark:text-white' : 'text-content-muted dark:text-slate-400'}`}>
-                {dayName(d.date, { weekday: 'short' })}
-              </span>
-            </button>
-          );
-        })}
+      <div key={picked} className="animate-fade-in mt-3" aria-live="polite">
+        <h3 className="flex items-baseline justify-between gap-3 text-base font-semibold text-slate-900 dark:text-white">
+          <span>{picked === today ? 'Today' : dayName(picked, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <span className="font-medium tabular-nums">{money(sumOf(items))}</span>
+        </h3>
+        {items.length === 0 && <p className={`${muted} py-2`}>Nothing recorded.</p>}
+        <ul>
+          {items.map((item) => (
+            <li key={item.id || item._id}>
+              <button type="button" onClick={() => onOpenExpense(item)} className="flex min-h-[48px] w-full items-center gap-3 text-left text-base text-slate-900 active:opacity-60 dark:text-white">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{item.title}</span>
+                  <span className={`block truncate ${muted}`}>{item.category}{item.time ? `, ${item.time}` : ''}</span>
+                </span>
+                <span className="shrink-0 tabular-nums">{money(item.amount)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
-      <p className="mt-2 text-sm text-slate-700 tabular-nums dark:text-slate-300" aria-live="polite">
-        {day.date === home.today ? 'Today' : dayName(day.date, { weekday: 'long' })}: {day.count === 0
-          ? 'nothing spent'
-          : `${money(day.total)} in ${day.count} ${day.count === 1 ? 'entry' : 'entries'}`}
-      </p>
     </section>
   );
 }
@@ -204,10 +230,8 @@ function PocketMoney({ money, onAdd, onOpenHistory }) {
     <section className="border-t border-border-subtle pt-5 dark:border-night-line">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className={heading}>Pocket money</h2>
-        {deposits.length > 0 && (
-          <span className="text-lg font-medium tabular-nums text-slate-900 dark:text-white">
-            {box.available > 0 ? `${money(box.available)} ready` : 'All used'}
-          </span>
+        {box.available > 0 && (
+          <span className="text-lg font-medium tabular-nums text-slate-900 dark:text-white">{money(box.available)} ready</span>
         )}
       </div>
       <p className={`${muted} tabular-nums`}>
@@ -228,12 +252,12 @@ function PocketMoney({ money, onAdd, onOpenHistory }) {
   );
 }
 
-export default function AppHome({ onAddExpense, onAddEarnings, onOpenPocketMoneyModal, onOpenPocketMoneyHistory }) {
-  const { user, expenses, dailyProfits, savingsGoals, pocketMoneyData, settings, setActiveTab, isSyncing } = useApp();
+export default function AppHome({ onOpenExpense, onOpenPocketMoneyModal, onOpenPocketMoneyHistory }) {
+  const { user, expenses, savingsGoals, settings, setActiveTab, isSyncing } = useApp();
   const firstName = user?.name?.trim().split(/\s+/)[0];
-  const home = summariseHome({ expenses, profits: dailyProfits, deposits: pocketMoneyData?.deposits, goals: savingsGoals });
+  const home = summariseHome({ expenses, goals: savingsGoals });
   const money = (value) => `${settings.currency}${Number(value || 0).toLocaleString()}`;
-  money.currency = settings.currency;
+  const openGoals = () => setActiveTab('budgets');
 
   return (
     <div className="stagger space-y-7 pb-4">
@@ -242,20 +266,11 @@ export default function AppHome({ onAddExpense, onAddEarnings, onOpenPocketMoney
         <p className={muted}>{dayName(home.today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </header>
       <AppUpdateNotice />
-      <MonthCard home={home} money={money} isSyncing={isSyncing} onAddEarnings={onAddEarnings} />
-      <Building home={home} money={money} onOpenGoals={() => setActiveTab('budgets')} />
-      {expenses.length === 0 ? (
-        <section>
-          <h2 className={heading}>Where your money works</h2>
-          <p className={muted}>Add an expense and you will see where your money goes.</p>
-          <button type="button" onClick={onAddExpense} className={textButton}>Add your first expense</button>
-        </section>
-      ) : (
-        <>
-          {home.categories.length > 0 && <Categories home={home} money={money} onOpenReports={() => setActiveTab('reports')} />}
-          <Week home={home} money={money} />
-        </>
-      )}
+      <MonthCard home={home} money={money} isSyncing={isSyncing} onOpenGoals={openGoals} />
+      <Today home={home} money={money} onOpenExpense={onOpenExpense} />
+      <Building home={home} money={money} onOpenGoals={openGoals} />
+      {expenses.length > 0 && <Week money={money} today={home.today} onOpenExpense={onOpenExpense} />}
+      {home.categories.length > 0 && <Categories home={home} money={money} onOpenReports={() => setActiveTab('reports')} />}
       <PocketMoney money={money} onAdd={onOpenPocketMoneyModal} onOpenHistory={onOpenPocketMoneyHistory} />
     </div>
   );

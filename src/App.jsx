@@ -29,6 +29,7 @@ import DownloadPage from './components/DownloadPage';
 import AppOpening from './components/app/AppOpening';
 import AppHeader from './components/app/AppHeader';
 import AppHome from './components/app/AppHome';
+import AppExpenses from './components/app/AppExpenses';
 import AppMenu from './components/app/AppMenu';
 import AppBottomBar from './components/app/AppBottomBar';
 import { useUpdateWatcher } from './native/appUpdate';
@@ -47,6 +48,9 @@ function MainContent() {
   // null when closed, {} for a new deposit, { deposit } when editing one
   const [pocketMoneyForm, setPocketMoneyForm] = useState(null);
   const [isPocketMoneyHistoryOpen, setIsPocketMoneyHistoryOpen] = useState(false);
+
+  // Lets the open page use the phone's back button first, e.g. to close its search
+  const pageBack = useRef(null);
 
   useEffect(() => {
     initCapacitor({
@@ -79,6 +83,7 @@ function MainContent() {
           setIsMobileMenuOpen(false);
           return true;
         }
+        if (pageBack.current?.()) return true;
         if (activeTab !== 'dashboard') {
           setActiveTab('dashboard');
           return true;
@@ -157,8 +162,7 @@ function MainContent() {
           <div key={activeTab} className="page-enter space-y-4 md:space-y-6">
           {activeTab === 'dashboard' && isAppUi && (
             <AppHome
-              onAddExpense={() => handleOpenExpenseModal(null)}
-              onAddEarnings={() => handleOpenProfitModal(null)}
+              onOpenExpense={handleOpenExpenseModal}
               onOpenPocketMoneyModal={() => setPocketMoneyForm({})}
               onOpenPocketMoneyHistory={() => setIsPocketMoneyHistoryOpen(true)}
             />
@@ -173,7 +177,11 @@ function MainContent() {
 
           {activeTab === 'ai-agent' && <VoiceAgentPage />}
 
-          {activeTab === 'expenses' && (
+          {activeTab === 'expenses' && isAppUi && (
+            <AppExpenses onOpenExpense={handleOpenExpenseModal} backHandler={pageBack} />
+          )}
+
+          {activeTab === 'expenses' && !isAppUi && (
             <Expenses
               onOpenExpenseModal={handleOpenExpenseModal}
             />
@@ -247,6 +255,8 @@ function MainContent() {
 export default function App() {
   const path = window.location.pathname.toLowerCase();
 
+  if (/^\/downloads?\/?$/.test(path)) return <DownloadPage />;
+
   if (path === '/reset-pass') {
     return (
       <AppProvider>
@@ -255,8 +265,6 @@ export default function App() {
       </AppProvider>
     );
   }
-  if (/^\/downloads?\/?$/.test(path)) return <DownloadPage />;
-
 
   if (path === '/sadmin' || path === '/admin') {
     return (

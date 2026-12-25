@@ -30,11 +30,14 @@ const nowTime = () => new Date().toTimeString().slice(0, 5);
 
 export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
   // Mounted fresh on each open, so a background refresh never resets a half-filled form
-  return isOpen ? <ExpenseForm expense={initialData} onClose={onClose} /> : null;
+  if (!isOpen) return null;
+  // Without an id it is a new expense that starts with some fields filled in
+  const isSaved = Boolean(initialData?.id || initialData?._id);
+  return <ExpenseForm expense={isSaved ? initialData : null} start={isSaved ? null : initialData} onClose={onClose} />;
 }
 
-function ExpenseForm({ expense, onClose }) {
-  const { categories, paymentMethods, expenses, setExpenses, settings } = useApp();
+function ExpenseForm({ expense, start, onClose }) {
+  const { categories, paymentMethods, expenses, setExpenses, settings, showConfirm } = useApp();
   const editingId = expense?.id || expense?._id;
   const today = localDateStr();
   const yesterday = dayBefore();
@@ -50,15 +53,20 @@ function ExpenseForm({ expense, onClose }) {
   const [amount, setAmount] = useState(expense?.amount ? String(expense.amount) : '');
   const [amountFilled, setAmountFilled] = useState(false);
   const [title, setTitle] = useState(expense?.title || '');
-  const [category, setCategory] = useState(expense?.category || '');
+  const [category, setCategory] = useState(expense?.category || start?.category || '');
   const [paymentMethod, setPaymentMethod] = useState(expense?.payment_method || usualMethod);
-  const [date, setDate] = useState(expense?.date || today);
-  const [time, setTime] = useState(expense ? toPickerTime(expense.time) : nowTime);
+  const [date, setDate] = useState(expense?.date || start?.date || today);
+  const [time, setTime] = useState(() => {
+    if (expense) return toPickerTime(expense.time);
+    return start?.time || (!start?.date || start.date === today ? nowTime() : '');
+  });
   const [location, setLocation] = useState(expense?.location || '');
   const [notes, setNotes] = useState(expense?.notes || expense?.description || '');
 
   // Fields the person set themselves are never auto-filled over
-  const [chosen, setChosen] = useState({ category: !!expense, paymentMethod: !!expense, time: !!expense });
+  const [chosen, setChosen] = useState({
+    category: Boolean(expense || start?.category), paymentMethod: !!expense, time: Boolean(expense || start?.time)
+  });
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showDetails, setShowDetails] = useState(Boolean(expense?.location || expense?.notes || expense?.description));
   const [isSaving, setIsSaving] = useState(false);
@@ -140,6 +148,22 @@ function ExpenseForm({ expense, onClose }) {
       console.error('Error saving expense:', err);
       setError('Could not save. Check your connection and try again.');
     } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!(await showConfirm(`Delete "${expense.title}"?`, 'Delete expense', 'Delete', true))) return;
+    setIsSaving(true);
+    setError('');
+    try {
+      const res = await fetchWithAuth(`${API_BASE}/expenses/${editingId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
+      setExpenses((prev) => prev.filter((item) => (item.id || item._id) !== editingId));
+      onClose();
+    } catch (err) {
+      console.error('Error deleting expense:', err);
+      setError('Could not delete. Check your connection and try again.');
       setIsSaving(false);
     }
   };
@@ -308,6 +332,11 @@ function ExpenseForm({ expense, onClose }) {
             <button type="submit" disabled={isSaving} className="btn-primary w-full">
               {isSaving ? 'Saving…' : expense ? 'Save changes' : 'Add expense'}
             </button>
+            {expense && (
+              <button type="button" onClick={handleDelete} disabled={isSaving} className="min-h-[44px] w-full text-sm font-medium text-rose-700 active:opacity-60 disabled:opacity-50 dark:text-rose-400">
+                Delete expense
+              </button>
+            )}
           </div>
         </form>
       </div>

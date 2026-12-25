@@ -1,59 +1,45 @@
 import { localDateStr } from './pocketMoney.js';
+import { isRent, sumOf } from './expenseDays.js';
 
-const isRent = (expense) => (expense.category || '').toLowerCase() === 'rent';
-const total = (list) => list.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-
-// Money in is earnings (losses count against it) plus pocket money received. Money out is every expense.
-function flowOf(month, { expenses, profits, deposits }) {
-  const moneyIn = total(profits.filter((p) => p.date?.startsWith(month)))
-    + total(deposits.filter((d) => d.start_date?.startsWith(month)));
-  const moneyOut = total(expenses.filter((e) => e.date?.startsWith(month)));
-  return { moneyIn, moneyOut, kept: moneyIn - moneyOut };
-}
-
-// Everything the app's home page says: what came in, what was kept, what is being built, where money goes.
-export function summariseHome({ expenses, profits = [], deposits = [], goals = [] }, now = new Date()) {
+// Everything the app's home page says. Nothing here depends on earning, so it works for a student with no income.
+export function summariseHome({ expenses, goals = [] }, now = new Date()) {
   const today = localDateStr(now);
   const month = today.slice(0, 7);
-  const lastMonth = localDateStr(new Date(now.getFullYear(), now.getMonth() - 1, 1)).slice(0, 7);
-  // A deposit dated later this month has not arrived yet
-  const records = {
-    expenses,
-    profits: profits.filter((p) => p.date <= today),
-    deposits: deposits.map((d) => ({ ...d, start_date: d.start_date || today })).filter((d) => d.start_date <= today)
-  };
-  const flow = flowOf(month, records);
-  const lastFlow = flowOf(lastMonth, records);
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastMonth = localDateStr(lastMonthStart).slice(0, 7);
+  const daysInLastMonth = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+  const sameDayLastMonth = `${lastMonth}-${String(Math.min(now.getDate(), daysInLastMonth)).padStart(2, '0')}`;
 
-  const daily = expenses.filter((e) => e.date && !isRent(e));
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - i)));
-    const items = daily.filter((e) => e.date === date);
-    return { date, total: total(items), count: items.length };
-  });
+  const past = expenses.filter((e) => e.date && e.date <= today);
+  const thisMonth = past.filter((e) => e.date.startsWith(month));
+  const lastSoFar = past.filter((e) => e.date.startsWith(lastMonth) && e.date <= sameDayLastMonth);
+  const daily = (list) => sumOf(list.filter((e) => !isRent(e)));
+  const trackedDates = new Set(thisMonth.map((e) => e.date));
+  const lastTracked = new Set(lastSoFar.map((e) => e.date)).size;
+  const total = sumOf(thisMonth);
 
   const byCategory = new Map();
-  expenses.filter((e) => e.date?.startsWith(month)).forEach((e) => {
+  thisMonth.forEach((e) => {
     const name = e.category || 'Other';
     byCategory.set(name, [...(byCategory.get(name) || []), e]);
   });
-  const categories = [...byCategory]
-    .map(([name, items]) => ({
-      name,
-      total: total(items),
-      share: flow.moneyOut > 0 ? total(items) / flow.moneyOut : 0,
-      items: [...items].sort((a, b) => b.date.localeCompare(a.date))
-    }))
-    .sort((a, b) => b.total - a.total);
 
   return {
     today,
-    ...flow,
-    // Only a real gain on a month that had money in is worth comparing
-    growth: flow.kept > 0 && lastFlow.moneyIn > 0 && flow.kept > lastFlow.kept ? flow.kept - lastFlow.kept : 0,
-    days,
-    weekTotal: days.reduce((sum, day) => sum + day.total, 0),
-    categories,
+    tracked: trackedDates.size,
+    trackedDays: Array.from({ length: now.getDate() }, (_, i) => trackedDates.has(`${month}-${String(i + 1).padStart(2, '0')}`)),
+    daysInMonth: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(),
+    // Only fair when this month is recorded at least as fully as last month was
+    lighter: lastTracked > 0 && trackedDates.size >= lastTracked ? Math.max(0, daily(lastSoFar) - daily(thisMonth)) : 0,
+    categories: [...byCategory]
+      .map(([name, items]) => ({
+        name,
+        total: sumOf(items),
+        share: total > 0 ? sumOf(items) / total : 0,
+        items: [...items].sort((a, b) => b.date.localeCompare(a.date))
+      }))
+      .sort((a, b) => b.total - a.total),
+    setAside: goals.reduce((sum, goal) => sum + (Number(goal.saved_amount) || 0), 0),
     goals: goals.map((goal) => {
       const saved = Number(goal.saved_amount) || 0;
       const target = Number(goal.target_amount) || 0;
