@@ -1,181 +1,93 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { LayoutDashboard, ReceiptText, LogOut, X, Shield, Users, ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import {
-  LayoutDashboard,
-  Bot,
-  DollarSign,
-  PieChart,
-  TrendingUp,
-  CheckSquare,
-  FileText,
-  Users,
-  Activity,
-  Settings,
-  LogOut,
-  X,
-  Shield
-} from 'lucide-react';
+import { ADMINS, NAV_GROUPS } from '../navigation';
+
+const MAIN_ITEMS = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'expenses', label: 'Expenses', icon: ReceiptText }
+];
+
+function Item({ icon: Icon, label, isCurrent, as: Tag = 'button', ...props }) {
+  return (
+    <Tag
+      {...(Tag === 'button' ? { type: 'button' } : {})}
+      aria-current={isCurrent ? 'page' : undefined}
+      className={`flex min-h-[48px] w-full items-center gap-3 rounded-lg px-3 text-left text-base transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 md:min-h-[36px] md:text-sm ${
+        isCurrent
+          ? 'bg-emerald-50 font-medium text-emerald-800 dark:bg-night-control dark:text-emerald-300'
+          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-night-control'
+      }`}
+      {...props}
+    >
+      <Icon className={`h-5 w-5 shrink-0 md:h-[18px] md:w-[18px] ${isCurrent ? '' : 'text-slate-500 dark:text-slate-400'}`} strokeWidth={1.75} aria-hidden="true" />
+      <span className="min-w-0 truncate">{label}</span>
+    </Tag>
+  );
+}
+
+function Group({ title, children }) {
+  return (
+    <div>
+      <h2 className="px-3 pb-1 text-xs font-medium text-content-muted dark:text-slate-400">{title}</h2>
+      {children}
+    </div>
+  );
+}
 
 export default function Sidebar() {
   const { activeTab, setActiveTab, user, logout, isMobileMenuOpen, setIsMobileMenuOpen, sharedByList, activeOwner, setActiveOwner } = useApp();
 
-  const [showAdvanced, setShowAdvanced] = useState(() => {
-    return activeTab === 'settings' || activeTab === 'budgets' || localStorage.getItem('mymoney_showAdvanced') === 'true';
-  });
-
-  useEffect(() => {
-    if (activeTab === 'settings' || activeTab === 'budgets') {
-      setShowAdvanced(true);
-    }
-  }, [activeTab]);
-
-  const toggleAdvanced = () => {
-    setShowAdvanced(prev => {
-      const next = !prev;
-      localStorage.setItem('mymoney_showAdvanced', String(next));
-      return next;
-    });
+  const open = (tab) => {
+    setActiveTab(tab);
+    setIsMobileMenuOpen(false);
   };
-
-  const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'ai-agent', label: 'AI Mode', icon: Bot, badge: 'VOICE', badgeColor: 'bg-purple-100 text-purple-600 border-purple-200' },
-    { id: 'expenses', label: 'Expenses', icon: DollarSign },
-    { id: 'profit', label: 'Profit Tracker', icon: TrendingUp, badge: 'ISOLATED', badgeColor: 'bg-amber-100 text-amber-700 border-amber-300' },
-    { id: 'tasks', label: 'Task Manager', icon: CheckSquare },
-    { id: 'reports', label: 'Reports', icon: FileText },
-    { id: 'sharing', label: 'Family Sharing', icon: Users },
-    { id: 'audit-log', label: 'Audit Log', icon: Activity },
-    { id: 'budgets', label: 'Budgets & Savings', icon: PieChart, advanced: true },
-    { id: 'settings', label: 'Settings', icon: Settings, advanced: true }
-  ];
+  const openTracker = (email) => {
+    setActiveOwner(email);
+    open('expenses');
+  };
+  const renderItem = ({ id, label, icon }) => (
+    <Item key={id} icon={icon} label={label} isCurrent={activeTab === id} onClick={() => open(id)} />
+  );
 
   return (
-    <aside className={`fixed inset-y-0 left-0 z-50 w-[84%] max-w-xs md:w-60 bg-white dark:bg-night-raised border-r border-slate-100 dark:border-night-line flex flex-col justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} overflow-y-auto`}>
-      <div className="space-y-6">
-        {/* Brand Header */}
-        <div className="flex items-center justify-between px-2 py-1">
-          <div className="flex items-center gap-3">
-            <img src="/favicon.svg" alt="" className="w-9 h-9" />
-            <div>
-              <h1 className="font-extrabold text-lg text-slate-800 dark:text-white tracking-tight">MyMoney</h1>
-            </div>
-          </div>
-          <button 
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="md:hidden p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-night-control rounded-xl transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* User Handle */}
-        <div className="px-3 text-xs font-semibold text-slate-700 dark:text-slate-300">
-          {user?.name || 'kv'}
-        </div>
-
-        {/* Navigation list */}
-        <nav className="space-y-1">
-          {navItems.filter(item => showAdvanced || !item.advanced).map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setIsMobileMenuOpen(false);
-                }}
-                className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition-all ${
-                  isActive
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-bold'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-night-control hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {isActive && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-gradient-to-b from-emerald-400 to-emerald-600"></span>}
-                <div className="flex items-center gap-3">
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-emerald-500' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
-                </div>
-                {item.badge && (
-                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${item.badgeColor}`}>
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          
-          <button
-            onClick={toggleAdvanced}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 mt-2 rounded-xl font-medium text-[10px] text-slate-400 hover:bg-slate-50 dark:hover:bg-night-control hover:text-slate-600 dark:hover:text-slate-300 transition-all uppercase tracking-wider border border-dashed border-slate-200 dark:border-night-line"
-          >
-            {showAdvanced ? "Hide Advanced" : "Show Advanced Options"}
-          </button>
-        </nav>
+    <aside className={`fixed inset-y-0 left-0 z-50 flex w-[84%] max-w-xs shrink-0 flex-col border-r border-border-subtle bg-white pt-[env(safe-area-inset-top)] transition-[transform,visibility] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] dark:border-night-line dark:bg-night-raised md:visible md:relative md:w-60 md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : 'invisible -translate-x-full'}`}>
+      <div className="flex shrink-0 items-center gap-3 px-5 py-4">
+        <img src="/favicon.svg" alt="" className="h-8 w-8" />
+        <span className="flex-1 text-lg font-semibold tracking-tight text-slate-900 dark:text-white">MyMoney</span>
+        <button type="button" onClick={() => setIsMobileMenuOpen(false)} aria-label="Close menu" className="icon-btn -mr-2 md:!hidden">
+          <X className="h-5 w-5" />
+        </button>
       </div>
 
-      {/* Footer & Shared Section */}
-      <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-night-line">
-        <div className="px-2">
-          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-2">
-            SHARED WITH ME
-          </span>
-          {sharedByList && sharedByList.length > 0 ? (
-            <div className="space-y-1 mb-2">
-              {sharedByList.map(item => (
-                <button
-                  key={item._id || item.id}
-                  onClick={() => {
-                    setActiveOwner(item.owner_email);
-                    setActiveTab('expenses');
-                  }}
-                  className={`w-full text-left px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between transition ${
-                    activeOwner === item.owner_email
-                      ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-night-control'
-                  }`}
-                >
-                  <span className="truncate">{item.owner_name || item.owner_email}</span>
-                  <span className="text-[9px] bg-slate-100 dark:bg-night-control px-1 rounded">View</span>
-                </button>
-              ))}
-              {activeOwner && (
-                <button
-                  onClick={() => setActiveOwner(null)}
-                  className="w-full text-center text-[10px] text-emerald-600 font-bold hover:underline py-1"
-                >
-                  Back to My Personal Tracker
-                </button>
-              )}
-            </div>
-          ) : (
-            <span className="text-[10px] text-slate-400 italic block mb-2">No shared trackers</span>
-          )}
-          {['keerthivasan.220722@gmail.com', 'a.keerthivasan7676@gmail.com'].includes(user?.email?.trim().toLowerCase()) && (
-            <a
-              href="/sadmin"
-              className="w-full flex items-center gap-2 px-2 py-1.5 mb-1.5 text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 rounded-lg font-bold border border-emerald-200 dark:border-emerald-800 transition"
-            >
-              <Shield className="w-4 h-4" />
-              <span>Super Admin Portal</span>
-            </a>
-          )}
-          <button
-            onClick={logout}
-            className="w-full flex items-center gap-2 px-2 py-1.5 text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg font-semibold transition"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Logout</span>
-          </button>
-        </div>
+      <nav aria-label="Main" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-2 pb-4 pt-1">
+        <div>{MAIN_ITEMS.map(renderItem)}</div>
+        {NAV_GROUPS.map(({ title, items }) => <Group key={title} title={title}>{items.map(renderItem)}</Group>)}
+        {sharedByList?.length > 0 && (
+          <Group title="Shared with you">
+            {activeOwner && <Item icon={ArrowLeft} label="Back to my own expenses" onClick={() => openTracker(null)} />}
+            {sharedByList.map((item) => (
+              <Item
+                key={item._id || item.id}
+                icon={Users}
+                label={item.owner_name || item.owner_email}
+                isCurrent={activeOwner === item.owner_email}
+                onClick={() => openTracker(item.owner_email)}
+              />
+            ))}
+          </Group>
+        )}
+        {ADMINS.includes(user?.email?.trim().toLowerCase()) && <Item as="a" href="/sadmin" icon={Shield} label="Admin portal" />}
+      </nav>
 
-        <div className="px-2 flex items-center justify-between text-[11px] text-slate-400">
-          <span className="font-semibold tracking-wide">MyMoney</span>
-          <span className="font-mono bg-slate-100 dark:bg-night-control px-2 py-0.5 rounded text-[10px] font-bold text-slate-500 dark:text-slate-400">
-            v2.4.0
-          </span>
+      <div className="flex shrink-0 items-center gap-2 border-t border-border-subtle py-3 pl-5 pr-3 dark:border-night-line">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{user?.name || 'Your account'}</p>
+          {user?.email && <p className="truncate text-xs text-content-muted dark:text-slate-400">{user.email}</p>}
         </div>
+        <button type="button" onClick={logout} aria-label="Log out" title="Log out" className="icon-btn shrink-0">
+          <LogOut className="h-5 w-5 md:h-[18px] md:w-[18px]" />
+        </button>
       </div>
     </aside>
   );
