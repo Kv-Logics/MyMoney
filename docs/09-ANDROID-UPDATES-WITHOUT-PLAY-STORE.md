@@ -49,7 +49,7 @@ States: `idle, checking, current, available, downloading, permission, installing
 
 ## Rules that must not be broken
 
-1. **Same signing key for every release.** A different key makes Android refuse the update; users would have to uninstall and lose local data. Back the key up in two places. Never commit it.
+1. **Same signing key for every release.** A different key makes Android refuse the update; users would have to uninstall and lose local data. The only way to change it is `apksigner rotate`, which needs the old key (see section 7). Back the key up in two places. Never commit it.
 2. **`versionCode` goes up every release.** `versionName` must match the Git tag (`1.0.10` and `v1.0.10`).
 3. **The first version containing this code is installed by hand.** Older installs cannot update themselves.
 4. **The repository (or at least its releases) must be public.** Never put a GitHub token in the app: anyone can extract it.
@@ -676,6 +676,14 @@ useEffect(() => {
    ```bash
    npm run build && npx cap sync android && cd android && JAVA_HOME=/path/to/jdk-21 ./gradlew assembleRelease
    ```
+
+   MyMoney changed its signing key in v1.1.0, so every build is signed again with both keys. The old key only vouches for the new one, which lets phones update without reinstalling. Publish the signed file, not Gradle's:
+
+   ```bash
+   scripts/sign_release.sh android/app/build/outputs/apk/release/app-release.apk /path/to/signed/app-release.apk
+   ```
+
+   A new key also needs its SHA-1 added as an Android client in Google Cloud, or Google login stops working in the app.
 
 4. Check the version and the signing key. The SHA-256 must equal the previous release's.
 
