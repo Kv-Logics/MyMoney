@@ -26,6 +26,7 @@ import AutoUpdateChecker from './components/AutoUpdateChecker';
 import ResetPasswordStandalone from './components/ResetPasswordStandalone';
 import SuperAdminPage from './components/SuperAdminPage';
 import DownloadPage from './components/DownloadPage';
+import PrivacyPage from './components/PrivacyPage';
 import AppOpening from './components/app/AppOpening';
 import AppHeader from './components/app/AppHeader';
 import AppHome from './components/app/AppHome';
@@ -256,6 +257,7 @@ export default function App() {
   const path = window.location.pathname.toLowerCase();
 
   if (/^\/downloads?\/?$/.test(path)) return <DownloadPage />;
+  if (/^\/privacy\/?$/.test(path)) return <PrivacyPage />;
 
   if (path === '/reset-pass') {
     return (

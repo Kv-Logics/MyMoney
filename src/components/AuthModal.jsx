@@ -233,6 +233,9 @@ export default function AuthModal() {
           >
             {isRegister ? 'Already have an account? Sign In' : "Don't have an account? Register"}
           </button>
+          <a href="https://my-money-avv.vercel.app/privacy" target="_blank" rel="noreferrer" className="mx-auto mt-1 flex min-h-[44px] w-fit items-center px-3 text-xs text-content-muted hover:underline dark:text-slate-400">
+            Privacy policy
+          </a>
         </div>
       </div>
     </div>
