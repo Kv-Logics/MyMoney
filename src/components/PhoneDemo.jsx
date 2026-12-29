@@ -3,15 +3,14 @@ import { Pause, Play } from 'lucide-react';
 
 // Real app screens with made-up records, 360 x 740. home.webp is the whole home page, so it can scroll.
 const SCREEN = { width: 360, height: 740 };
-const HOME_HEIGHT = 2305;
-const WEEK = 1120;
-const PIE = 1635;
+const HOME_HEIGHT = 1255;
+const PIE = 585;
 
 const SCENES = [
-  { title: 'Grow your money tree', text: 'Every day you write something down adds a leaf.' },
+  { title: 'Your month in one number', text: 'Open the app and see what you have spent so far.' },
   { title: 'Add an expense in seconds', text: 'Tap something you buy often and it fills itself in.' },
   { title: 'Look back at any day', text: 'Tap a bar to see what you spent and when.' },
-  { title: 'See where money goes', text: 'Tap a slice to open every expense behind it.' }
+  { title: 'See where money goes', text: 'Tap a category to open every expense behind it.' }
 ];
 
 // One step of the film: how far the home page is scrolled, what lies on top, where the finger taps
@@ -22,16 +21,17 @@ const FRAMES = [
   { scene: 1, y: 0, sheet: 'add', tap: [80, 419], ms: 700 },
   { scene: 1, y: 0, sheet: 'filled', ms: 1700 },
   { scene: 1, y: 0, sheet: 'filled', tap: [180, 698], ms: 700 },
-  { scene: 2, y: WEEK, ms: 1900 },
-  { scene: 2, y: WEEK, tap: [180, 156], ms: 700 },
-  { scene: 2, y: WEEK, over: 'day', ms: 2400 },
+  { scene: 2, y: 0, ms: 1500 },
+  { scene: 2, y: 0, tap: [180, 263], ms: 700 },
+  { scene: 2, y: 0, over: 'day', ms: 2600 },
+  { scene: 2, y: 0, ms: 400 },
   { scene: 3, y: PIE, ms: 1800 },
-  { scene: 3, y: PIE, tap: [243, 372], ms: 700 },
+  { scene: 3, y: PIE, tap: [180, 470], ms: 700 },
   { scene: 3, y: PIE, over: 'food', ms: 3000 }
 ];
 // Where each scene starts when it plays, and the frame that shows it best when it stands still
 const STARTS = SCENES.map((_, scene) => FRAMES.findIndex((f) => f.scene === scene));
-const STILLS = [0, 4, 8, 11];
+const STILLS = [0, 4, 8, 12];
 
 const src = (name) => `/download/${name}.webp`;
 const fade = (isOn) => `absolute inset-x-0 top-0 w-full transition-opacity duration-300 ${isOn ? 'opacity-100' : 'opacity-0'}`;
@@ -64,7 +64,7 @@ export default function PhoneDemo() {
       <PhoneFrame className="mx-auto w-full max-w-[280px] sm:max-w-[300px]">
         <div role="img" aria-label={`MyMoney app: ${SCENES[frame.scene].title}`}>
           <img
-            src={src('home')} alt="" width="540" height="3458"
+            src={src('home')} alt="" width="540" height="1882"
             className="absolute inset-x-0 top-0 h-auto w-full max-w-none transition-transform duration-1000 ease-in-out"
             style={{ transform: `translateY(-${(frame.y / HOME_HEIGHT) * 100}%)` }}
           />

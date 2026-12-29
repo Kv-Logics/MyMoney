@@ -105,7 +105,7 @@ export default function DownloadPage() {
               <img src="/download/calendar.webp" alt="December calendar with the amount spent on each day" loading="lazy" className="h-full w-full" />
             </PhoneFrame>
             <PhoneFrame isSmall className="mt-14 h-fit w-1/2 max-w-[250px]">
-              <img src="/download/dark.webp" alt="Home page with the money tree in dark mode" loading="lazy" className="h-full w-full" />
+              <img src="/download/dark.webp" alt="Home page with the month total in dark mode" loading="lazy" className="h-full w-full" />
             </PhoneFrame>
           </div>
         </div>
