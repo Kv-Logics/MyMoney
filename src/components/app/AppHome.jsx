@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { summariseHome } from '../../homeSummary';
 import { sumOf, weekOf } from '../../expenseDays';
 import { shortDate, summarisePocketMoney } from '../../pocketMoney';
-import { categoryStyle } from '../CategoryIcon';
 import AnimatedAmount from '../AnimatedAmount';
 import { AppUpdateNotice } from './AppUpdateNotice';
+import CategoryPie from './CategoryPie';
 import DaySlots from './DaySlots';
+import ExpenseRow from './ExpenseRow';
+import MoneyTree from './MoneyTree';
 import PeriodNav from './PeriodNav';
 import { useSwipe } from './useSwipe';
 
-const SHOWN_CATEGORIES = 5;
 const SHOWN_GOALS = 3;
 const textButton = 'min-h-[48px] text-sm font-medium text-emerald-800 active:opacity-60 dark:text-emerald-300';
 const heading = 'text-lg font-semibold text-slate-900 dark:text-white';
@@ -19,37 +19,38 @@ const muted = 'text-sm text-content-muted dark:text-slate-400';
 
 const dayName = (date, options) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, options);
 
-// Counts the habit, not income: a day you write down is a day won, whatever was spent.
-function MonthCard({ home, money, isSyncing, onOpenGoals }) {
+// Counts the habit, not income: a day you write down grows a leaf, whatever was spent.
+function MonthTree({ home, money, isSyncing, onAddToday }) {
   const month = dayName(home.today, { month: 'long' });
+  const hasToday = home.trackedDays[home.trackedDays.length - 1];
   const wins = [
     home.setAside > 0 && `${money(home.setAside)} set aside for what you are building.`,
     home.lighter > 0 && `${money(home.lighter)} lighter than this point last month.`
   ].filter(Boolean);
 
   return (
-    <section className="rounded-card bg-forest p-5 text-white">
-      <div className="flex justify-between gap-3 text-sm text-white/80">
-        <h2>Money days in {month}</h2>
-        {isSyncing && <span role="status">Updating</span>}
+    <section className="overflow-hidden rounded-card bg-forest text-white">
+      <div className="flex justify-between gap-3 px-5 pt-5 text-base">
+        <h2>Your {month} money tree</h2>
+        {isSyncing && <span role="status" className="text-sm text-white/80">Updating</span>}
       </div>
-      <p className="mt-1 text-5xl font-medium leading-tight tracking-tight tabular-nums">
-        <AnimatedAmount id="app-days" value={home.tracked} prefix="" />
-      </p>
-      <div className="mt-3 flex gap-[3px]" aria-hidden="true">
-        {Array.from({ length: home.daysInMonth }, (_, i) => (
-          <span key={i} className={`h-6 flex-1 rounded-sm ${home.trackedDays[i] ? 'bg-forest-mint' : i < home.trackedDays.length ? 'bg-white/25' : 'bg-white/10'}`} />
-        ))}
+      <MoneyTree trackedDays={home.trackedDays} daysInMonth={home.daysInMonth} />
+      <div className="bg-forest-deep px-5 pb-5 pt-1">
+        <p className="text-3xl font-medium tracking-tight tabular-nums">
+          {home.tracked === 0 ? 'Ready to grow' : <><AnimatedAmount id="app-days" value={home.tracked} prefix="" /> {home.tracked === 1 ? 'leaf' : 'leaves'}</>}
+        </p>
+        <p className="mt-1 text-base text-white/80">
+          {hasToday
+            ? 'Today\'s gold leaf is on the tree. Know your money, and it grows.'
+            : 'Each day you write down your spending grows one leaf. Today\'s is waiting.'}
+        </p>
+        {wins.map((win) => <p key={win} className="mt-2 text-base text-forest-mint tabular-nums">{win}</p>)}
+        {!hasToday && (
+          <button type="button" onClick={onAddToday} className="mt-4 min-h-[48px] w-full rounded-xl bg-white px-4 text-base font-semibold text-forest active:opacity-80">
+            Grow today's leaf
+          </button>
+        )}
       </div>
-      <p className="mt-4 text-base">
-        {home.tracked === 0
-          ? 'Big money starts with knowing the small money. Write down one thing today.'
-          : 'You know where your money went on each of these days. That is how wealth is run.'}
-      </p>
-      {wins.map((win) => <p key={win} className="mt-2 text-base text-forest-mint tabular-nums">{win}</p>)}
-      <button type="button" onClick={onOpenGoals} className="mt-5 min-h-[48px] w-full rounded-xl bg-white px-4 text-base font-semibold text-forest active:opacity-80">
-        Put money towards a goal
-      </button>
     </section>
   );
 }
@@ -148,75 +149,34 @@ function Week({ money, today, onOpenExpense }) {
           })}
         </div>
       </div>
-      <div key={picked} className="animate-fade-in mt-3" aria-live="polite">
-        <h3 className="flex items-baseline justify-between gap-3 text-base font-semibold text-slate-900 dark:text-white">
-          <span>{picked === today ? 'Today' : dayName(picked, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-          <span className="font-medium tabular-nums">{money(sumOf(items))}</span>
-        </h3>
-        {items.length === 0 && <p className={`${muted} py-2`}>Nothing recorded.</p>}
-        <ul>
-          {items.map((item) => (
-            <li key={item.id || item._id}>
-              <button type="button" onClick={() => onOpenExpense(item)} className="flex min-h-[48px] w-full items-center gap-3 text-left text-base text-slate-900 active:opacity-60 dark:text-white">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{item.title}</span>
-                  <span className={`block truncate ${muted}`}>{item.category}{item.time ? `, ${item.time}` : ''}</span>
-                </span>
-                <span className="shrink-0 tabular-nums">{money(item.amount)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      <div key={picked} className="animate-fade-in mt-5 overflow-hidden rounded-card border border-border-subtle bg-white dark:border-night-line dark:bg-night-raised" aria-live="polite">
+        <div className="flex items-center gap-3 bg-emerald-50 px-4 py-3 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-50">
+          <span className="text-4xl font-medium tracking-tight tabular-nums" aria-hidden="true">{Number(picked.slice(8))}</span>
+          <h3 className="min-w-0 flex-1 text-sm leading-snug">
+            <span className="block text-base font-semibold">{picked === today ? 'Today' : dayName(picked, { weekday: 'long' })}</span>
+            <span className="sr-only">{Number(picked.slice(8))} </span>
+            {dayName(picked, { month: 'long', year: 'numeric' })}
+          </h3>
+          <span className="shrink-0 text-xl font-semibold tabular-nums">{money(sumOf(items))}</span>
+        </div>
+        {items.length === 0 ? <p className={`${muted} p-4`}>Nothing recorded.</p> : (
+          <ul className="divide-y divide-border-subtle px-4 py-1 dark:divide-night-line">
+            {items.map((item) => (
+              <ExpenseRow key={item.id || item._id} item={item} detail={[item.category, item.time].filter(Boolean).join(', ')} money={money} onOpen={onOpenExpense} />
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );
 }
 
-function Categories({ home, money, onOpenReports }) {
-  const [openName, setOpenName] = useState(null);
-
+function Categories({ home, money, onOpenExpense, onOpenReports }) {
   return (
     <section>
       <h2 className={heading}>Where your money works</h2>
-      <ul className="mt-2">
-        {home.categories.slice(0, SHOWN_CATEGORIES).map(({ name, total, share, items }) => {
-          const isOpen = openName === name;
-          return (
-            <li key={name}>
-              <button
-                type="button"
-                onClick={() => setOpenName(isOpen ? null : name)}
-                aria-expanded={isOpen}
-                className="block min-h-[56px] w-full py-2 text-left active:opacity-60"
-              >
-                <span className="flex items-center gap-3 text-base text-slate-900 dark:text-white">
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
-                  <span className={`${muted} tabular-nums`}>{Math.round(share * 100)}%</span>
-                  <span className="font-medium tabular-nums">{money(total)}</span>
-                  <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                </span>
-                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-200/70 dark:bg-night-control">
-                  <span className="bar-right block h-full rounded-full" style={{ width: `${share * 100}%`, backgroundColor: categoryStyle(name).color }} />
-                </span>
-              </button>
-              {isOpen && (
-                <ul className="animate-fade-in pb-3 pt-1">
-                  {items.map((item) => (
-                    <li key={item.id || item._id} className="flex items-baseline gap-3 py-1.5 text-sm text-slate-700 dark:text-slate-300">
-                      <span className="w-14 shrink-0 text-content-muted dark:text-slate-400">{shortDate(item.date)}</span>
-                      <span className="min-w-0 flex-1 truncate">{item.title || name}</span>
-                      <span className="tabular-nums">{money(item.amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <button type="button" onClick={onOpenReports} className={textButton}>
-        {home.categories.length > SHOWN_CATEGORIES ? `See all ${home.categories.length} in reports` : 'Open reports'}
-      </button>
+      <CategoryPie categories={home.categories} money={money} onOpenExpense={onOpenExpense} />
+      <button type="button" onClick={onOpenReports} className={`${textButton} mt-2`}>Open reports</button>
     </section>
   );
 }
@@ -266,11 +226,11 @@ export default function AppHome({ onOpenExpense, onOpenPocketMoneyModal, onOpenP
         <p className={muted}>{dayName(home.today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </header>
       <AppUpdateNotice />
-      <MonthCard home={home} money={money} isSyncing={isSyncing} onOpenGoals={openGoals} />
+      <MonthTree home={home} money={money} isSyncing={isSyncing} onAddToday={() => onOpenExpense()} />
       <Today home={home} money={money} onOpenExpense={onOpenExpense} />
       <Building home={home} money={money} onOpenGoals={openGoals} />
       {expenses.length > 0 && <Week money={money} today={home.today} onOpenExpense={onOpenExpense} />}
-      {home.categories.length > 0 && <Categories home={home} money={money} onOpenReports={() => setActiveTab('reports')} />}
+      {home.categories.length > 0 && <Categories home={home} money={money} onOpenExpense={onOpenExpense} onOpenReports={() => setActiveTab('reports')} />}
       <PocketMoney money={money} onAdd={onOpenPocketMoneyModal} onOpenHistory={onOpenPocketMoneyHistory} />
     </div>
   );
