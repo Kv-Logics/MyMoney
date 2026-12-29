@@ -25,13 +25,13 @@ export function categoryStyle(name) {
   return CATEGORY_STYLES.find((s) => s.match.test(key)) || FALLBACK;
 }
 
-export default function CategoryIcon({ name, className = 'w-10 h-10' }) {
+export default function CategoryIcon({ name, color: ownColor, className = 'w-10 h-10' }) {
   const { icon: Icon, color } = categoryStyle(name);
   return (
     <span
       aria-hidden="true"
       className={`inline-flex items-center justify-center rounded-xl text-white shrink-0 ${className}`}
-      style={{ backgroundColor: color }}
+      style={{ backgroundColor: ownColor || color }}
     >
       <Icon className="w-1/2 h-1/2" strokeWidth={2.25} />
     </span>

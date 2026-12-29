@@ -65,15 +65,6 @@ const highestOf = (expenses, days) => {
 
 const dayEntry = (totals, date) => ({ date, ...(totals.get(date) || { total: 0, count: 0 }) });
 
-// Weeks run Monday to Sunday. offset 0 is this week, -1 last week.
-export function weekOf(expenses, offset = 0, now = new Date()) {
-  const totals = totalsByDate(expenses);
-  const monday = now.getDate() - ((now.getDay() + 6) % 7) + offset * 7;
-  const days = Array.from({ length: 7 }, (_, i) =>
-    dayEntry(totals, localDateStr(new Date(now.getFullYear(), now.getMonth(), monday + i))));
-  return { days, total: sumOf(days.map((d) => ({ amount: d.total }))), highest: highestOf(expenses, days) };
-}
-
 export const shiftMonth = (month, by) => {
   const [year, number] = month.split('-').map(Number);
   return localDateStr(new Date(year, number - 1 + by, 1)).slice(0, 7);

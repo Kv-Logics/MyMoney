@@ -217,14 +217,12 @@ select:-webkit-autofill {
 @keyframes dialog-in { from { opacity: 0; transform: scale(0.97); } }
 @keyframes grow-up { from { transform: scaleY(0); } }
 @keyframes grow-right { from { transform: scaleX(0); } }
-@keyframes leaf-grow { from { transform: scale(0); } }
 @keyframes draw-arc { from { stroke-dasharray: 0 252; } }
 
 .animate-fade-in, .sheet-backdrop { animation: fade-in 0.2s ease-out; }
 .page-enter { animation: rise-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 .bar-up { transform-origin: bottom; animation: grow-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .bar-right { transform-origin: left; animation: grow-right 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.leaf-grow { animation: leaf-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .arc-draw { animation: draw-arc 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 .stagger > * { animation: rise-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }

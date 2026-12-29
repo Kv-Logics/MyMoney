@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import { categoryStyle } from '../CategoryIcon';
+import CategoryIcon, { categoryStyle } from '../CategoryIcon';
 import { shortDate } from '../../pocketMoney';
 import ExpenseRow from './ExpenseRow';
 
 const SHOWN_ITEMS = 6;
 const SPARE_COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#14b8a6', '#6366f1', '#ef4444'];
 const AROUND = 2 * Math.PI * 40;
+const percent = (share) => (share > 0 && share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`);
 
 // Two slices never share a colour, even for categories people make themselves
 function withSlices(categories) {
@@ -53,28 +54,31 @@ export default function CategoryPie({ categories, money, onOpenExpense }) {
           ))}
         </svg>
         <div className="pointer-events-none absolute inset-[24%] flex flex-col items-center justify-center text-center" aria-live="polite">
-          <span className="line-clamp-2 break-words text-sm leading-tight text-content-muted dark:text-slate-400">{open ? open.name : 'This month'}</span>
+          <span className="line-clamp-2 break-words text-sm leading-tight text-content-muted dark:text-slate-400">{open ? open.name : 'Total spent'}</span>
           <span className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">{money(open ? open.total : total)}</span>
-          {open && <span className="text-sm tabular-nums text-content-muted dark:text-slate-400">{Math.round(open.share * 100) || 'Under 1'}%</span>}
+          <span className="text-sm tabular-nums text-content-muted dark:text-slate-400">
+            {open ? percent(open.share) : `${slices.length} ${slices.length === 1 ? 'category' : 'categories'}`}
+          </span>
         </div>
       </div>
 
-      {!open && <div className="mt-4 flex flex-wrap justify-center gap-2">
-        {slices.map(({ name, color }) => (
-          <button
-            key={name}
-            type="button"
-            onClick={() => pick(name)}
-            className="flex min-h-[48px] max-w-full items-center gap-2 rounded-full border border-border-subtle px-4 text-sm text-slate-700 active:opacity-60 dark:border-night-active dark:text-slate-300"
-          >
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-            <span className="truncate">{name}</span>
-          </button>
-        ))}
-      </div>}
+      {!open && (
+        <ul className="mt-4">
+          {slices.map(({ name, share, color, total: amount }) => (
+            <li key={name}>
+              <button type="button" onClick={() => pick(name)} className="flex min-h-[56px] w-full items-center gap-3 py-2 text-left active:opacity-60">
+                <CategoryIcon name={name} color={color} className="h-9 w-9" />
+                <span className="min-w-0 flex-1 truncate text-base text-slate-900 dark:text-white">{name}</span>
+                <span className="shrink-0 text-base font-medium tabular-nums text-slate-900 dark:text-white">{money(amount)}</span>
+                <span className="w-9 shrink-0 text-right text-sm tabular-nums text-content-muted dark:text-slate-400">{percent(share)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {open && (
-        <div key={open.name} className="animate-fade-in mt-4 rounded-card border border-border-subtle bg-white px-4 pb-1 dark:border-night-line dark:bg-night-raised">
+        <div key={open.name} className="animate-fade-in mt-4">
           <div className="flex items-center gap-2 border-b border-border-subtle py-1 dark:border-night-line">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: open.color }} aria-hidden="true" />
             <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-slate-900 dark:text-white">{open.name}</h3>
