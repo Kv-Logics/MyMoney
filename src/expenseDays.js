@@ -70,6 +70,16 @@ export const shiftMonth = (month, by) => {
   return localDateStr(new Date(year, number - 1 + by, 1)).slice(0, 7);
 };
 
+// When an expense repeats next: the same day in a later month, or the last day of a shorter one
+export function nextRepeat(date, today = localDateStr()) {
+  const [year, month, day] = date.split('-').map(Number);
+  for (let by = 1; ; by++) {
+    const last = new Date(year, month + by, 0).getDate();
+    const next = localDateStr(new Date(year, month - 1 + by, Math.min(day, last)));
+    if (next > today) return next;
+  }
+}
+
 // `blanks` is how many empty cells come before the 1st in a Monday-first grid
 export function monthOf(expenses, month) {
   const [year, number] = month.split('-').map(Number);

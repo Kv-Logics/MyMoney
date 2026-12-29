@@ -21,7 +21,7 @@ const SECTIONS = [
     'People you choose in Family sharing can see your expenses until you remove them.'
   ]],
   ['On your device', [
-    'The app keeps you signed in and saves a copy of your records on your device so it opens faster. Logging out removes them.'
+    'The app keeps you signed in and saves a copy of your records on your device so it opens faster and works without internet. Logging out removes that copy. Changes not yet sent to our server stay on your device until you log in again there.'
   ]],
   ['Keeping and deleting', [
     'We keep your records until you delete them or your account.',
@@ -40,7 +40,7 @@ export default function PrivacyPage() {
           MyMoney
         </a>
         <h1 className="mt-8 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Privacy policy</h1>
-        <p className="mt-2 text-sm text-content-muted dark:text-slate-400">Last updated 29 December 2026</p>
+        <p className="mt-2 text-sm text-content-muted dark:text-slate-400">Last updated 30 December 2026</p>
         <p className="mt-6 text-base leading-relaxed">MyMoney helps you record and understand your spending. This page covers the website and the Android app.</p>
 
         {SECTIONS.map(([title, points]) => (

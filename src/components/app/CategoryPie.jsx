@@ -10,7 +10,7 @@ const AROUND = 2 * Math.PI * 40;
 const percent = (share) => (share > 0 && share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`);
 
 // Two slices never share a colour, even for categories people make themselves
-function withSlices(categories) {
+export function withSlices(categories) {
   const used = new Set();
   let start = 0;
   return categories.map((category) => {

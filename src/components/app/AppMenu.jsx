@@ -1,8 +1,10 @@
 import React from 'react';
-import { Users, Moon, Shield, LogOut, ChevronRight } from 'lucide-react';
+import { Bell, Users, Moon, Shield, LogOut, ChevronRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ADMINS, NAV_GROUPS } from '../../navigation';
 import { useAppUpdate } from '../../native/appUpdate';
+import { sayTime, useReminder } from '../../native/reminder';
+import { Switch } from './ReminderSettings';
 
 const rowClass = 'flex min-h-[56px] w-full items-center gap-4 px-5 py-2 text-left text-base active:bg-slate-100 dark:active:bg-night-control';
 
@@ -35,6 +37,7 @@ export default function AppMenu() {
     isMobileMenuOpen, setIsMobileMenuOpen, sharedByList, activeOwner, setActiveOwner
   } = useApp();
   const { installed } = useAppUpdate();
+  const reminder = useReminder();
   if (!isMobileMenuOpen) return null;
 
   const open = (tab) => {
@@ -84,17 +87,14 @@ export default function AppMenu() {
           {items.map(({ id, ...item }) => <Row key={id} {...item} isCurrent={activeTab === id} onClick={() => open(id)} />)}
           {title === 'App' && (
             <>
+              <Row icon={Bell} label="Daily reminder" hint={reminder.isOn ? `On, ${sayTime(reminder.time)}` : 'Off'} onClick={() => open('settings')} />
               <Row
                 icon={Moon}
                 label="Dark theme"
                 role="switch"
                 aria-checked={isDark}
                 onClick={toggleTheme}
-                end={(
-                  <span className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors duration-200 ${isDark ? 'bg-emerald-600' : 'bg-slate-400'}`}>
-                    <span className={`h-5 w-5 rounded-full bg-white transition-transform duration-200 ${isDark ? 'translate-x-5' : ''}`} />
-                  </span>
-                )}
+                end={<Switch isOn={isDark} />}
               />
               {ADMINS.includes(user?.email?.trim().toLowerCase()) && (
                 <Row icon={Shield} label="Admin portal" onClick={() => { window.location.href = '/sadmin'; }} />

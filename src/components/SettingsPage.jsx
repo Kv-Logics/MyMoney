@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { isAppUi } from '../api';
 import GoogleSignInButton, { isGoogleSignInAvailable } from './GoogleSignInButton';
 import { AppUpdateSettings } from './app/AppUpdateNotice';
+import ReminderSettings from './app/ReminderSettings';
 import { Key, Shield, Bell, Send, Copy, Check, Trash2, Sparkles, Terminal, ArrowUpCircle, Download, RefreshCw } from 'lucide-react';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -180,7 +181,7 @@ export default function SettingsPage() {
       if (res.ok) {
         setDeleteStatus({ type: 'success', message: 'Account permanently deleted. Logging out…' });
         setTimeout(() => {
-          logout();
+          logout({ forgetWaiting: true });
           window.location.href = '/';
         }, 1200);
       } else {
@@ -216,6 +217,7 @@ export default function SettingsPage() {
 
         {/* Left Column */}
         <div className="space-y-6">
+          {isAppUi && <ReminderSettings />}
           {/* Configuration */}
           <section className="app-card">
             <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line">
@@ -327,6 +329,7 @@ export default function SettingsPage() {
           </section>
 
           {/* Daily reminders */}
+          {!isAppUi && (
           <section className="app-card">
             <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line">
               <h3 className="section-title">
@@ -401,6 +404,7 @@ export default function SettingsPage() {
               </div>
             </div>
           </section>
+          )}
         </div>
 
         {/* Right Column */}

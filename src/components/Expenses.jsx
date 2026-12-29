@@ -4,7 +4,6 @@ import { localDateStr } from '../pocketMoney';
 import CategoryIcon from './CategoryIcon';
 import AnimatedAmount from './AnimatedAmount';
 import SharedTrackerNotice from './SharedTrackerNotice';
-import { API_BASE, fetchWithAuth } from '../api';
 import {
   Filter,
   Edit3,
@@ -16,7 +15,7 @@ export default function Expenses({ onOpenExpenseModal }) {
   const {
     expenses: ownExpenses,
     tracker,
-    setExpenses,
+    deleteExpense, isGuest,
     categories,
     paymentMethods,
     settings,
@@ -54,22 +53,17 @@ export default function Expenses({ onOpenExpenseModal }) {
   };
 
   const handleDeleteExpense = async (id) => {
+    if (isGuest) return;
+    const repeats = expenses.some((e) => (e.id || e._id) === id && e.repeats);
     const confirmed = await showConfirm(
-      'Are you sure you want to delete this expense?',
+      `Are you sure you want to delete this expense?${repeats ? ' It will also stop repeating every month.' : ''}`,
       'Delete Expense',
       'Delete',
       true
     );
     if (!confirmed) return;
 
-    try {
-      const res = await fetchWithAuth(`${API_BASE}/expenses/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setExpenses(prev => prev.filter(e => (e.id || e._id) !== id));
-      }
-    } catch (err) {
-      console.error('Error deleting expense:', err);
-    }
+    deleteExpense(id);
   };
 
   const filteredExpenses = expenses.filter((e) => {

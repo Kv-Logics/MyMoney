@@ -27,6 +27,7 @@ import ResetPasswordStandalone from './components/ResetPasswordStandalone';
 import SuperAdminPage from './components/SuperAdminPage';
 import DownloadPage from './components/DownloadPage';
 import PrivacyPage from './components/PrivacyPage';
+import SyncNotice from './components/SyncNotice';
 import AppOpening from './components/app/AppOpening';
 import AppHeader from './components/app/AppHeader';
 import AppHome from './components/app/AppHome';
@@ -34,6 +35,7 @@ import AppExpenses from './components/app/AppExpenses';
 import AppMenu from './components/app/AppMenu';
 import AppBottomBar from './components/app/AppBottomBar';
 import { useUpdateWatcher } from './native/appUpdate';
+import { startReminder } from './native/reminder';
 import { isAppUi } from './api';
 import { initCapacitor, updateNativeStatusBar } from './native/capacitor';
 
@@ -108,6 +110,11 @@ function MainContent() {
     setIsExpenseModalOpen(true);
   };
 
+  // Tapping the daily reminder goes straight to the form
+  useEffect(() => {
+    startReminder(() => handleOpenExpenseModal(null));
+  }, []);
+
   const handleOpenProfitModal = (data = null) => {
     setProfitModalData(data);
     setIsProfitModalOpen(true);
@@ -159,6 +166,7 @@ function MainContent() {
           />
         )}
 
+        <SyncNotice onOpenExpense={handleOpenExpenseModal} />
         <main ref={mainRef} className={`flex-1 overflow-y-auto overflow-x-hidden ${isAppUi ? 'px-5 py-4' : 'p-4 md:p-6'}`}>
           <div key={`${activeTab}-${activeOwner || ''}`} className="page-enter space-y-4 md:space-y-6">
           {activeTab === 'dashboard' && isAppUi && (
@@ -166,6 +174,7 @@ function MainContent() {
               onOpenExpense={handleOpenExpenseModal}
               onOpenPocketMoneyModal={() => setPocketMoneyForm({})}
               onOpenPocketMoneyHistory={() => setIsPocketMoneyHistoryOpen(true)}
+              backHandler={pageBack}
             />
           )}
 

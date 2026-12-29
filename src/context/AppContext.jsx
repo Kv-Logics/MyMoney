@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { API_BASE, isAppUi, fetchWithAuth, saveSession, clearSession, SESSION_RENEWED } from '../api';
+import { clearPending, updateCache, useExpenseSync } from '../expenseSync';
 import { localDateStr } from '../pocketMoney';
 
 const AppContext = createContext();
@@ -54,7 +55,6 @@ export function AppProvider({ children }) {
   const [appError, setAppError] = useState(null);
 
   // Collections
-  const [expenses, setExpenses] = useState(cachedData.expenses || []);
   const [categories, setCategories] = useState(cachedData.categories || [
     { name: 'Food', color: '#ef4444' },
     { name: 'Travel', color: '#10b981' },
@@ -87,6 +87,10 @@ export function AppProvider({ children }) {
 
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [isServerAwake, setIsServerAwake] = useState(false);
+  const { expenses, setExpenses, waitingCount, writes, saveExpense, deleteExpense } = useExpenseSync({
+    email: user?.email || '',
+    canSend: Boolean(token) && token !== GUEST_TOKEN && !isOffline
+  });
   const [isSyncing, setIsSyncing] = useState(false);
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(!localStorage.getItem('mymoney_token'));
@@ -126,6 +130,16 @@ export function AppProvider({ children }) {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  // Reads the list again if an expense reached the server meanwhile, so it cannot vanish from view
+  const fetchExpenses = async (headers) => {
+    for (;;) {
+      const before = writes.current;
+      const res = await fetchWithAuth(`${API_BASE}/expenses`, { headers });
+      const list = res.ok ? await res.json() : null;
+      if (before === writes.current) return { ok: res.ok, status: res.status, list };
+    }
+  };
+
   const loadAllDataInternal = async (authToken = token) => {
     if (authToken === GUEST_TOKEN) {
       const todayStr = localDateStr();
@@ -148,7 +162,7 @@ export function AppProvider({ children }) {
     
     // Fetch all required data concurrently with individual error safety
     const [expRes, budRes, profRes, profSumRes, tasksRes, auditRes, savRes, shareWithRes, shareByRes, catRes, pmRes, paymRes] = await Promise.all([
-      fetchWithAuth(`${API_BASE}/expenses`, { headers }),
+      fetchExpenses(headers),
       fetchWithAuth(`${API_BASE}/budgets`, { headers }),
       fetchWithAuth(`${API_BASE}/profit`, { headers }).catch(() => ({ ok: false })),
       fetchWithAuth(`${API_BASE}/profit/summary`, { headers }).catch(() => ({ ok: false })),
@@ -162,12 +176,11 @@ export function AppProvider({ children }) {
       fetchWithAuth(`${API_BASE}/payment-methods`, { headers }).catch(() => ({ ok: false }))
     ]);
 
-    let _expenses = expenses;
-    if (expRes && expRes.ok) {
-      const expData = await expRes.json();
-      _expenses = Array.isArray(expData) ? expData : [];
-      setExpenses(_expenses);
-    } else if (expRes && expRes.status === 401) {
+    const newExpenses = expRes.ok && Array.isArray(expRes.list) ? expRes.list : [];
+    if (expRes.ok) {
+      updateCache(() => newExpenses);
+      setExpenses(newExpenses);
+    } else if (expRes.status === 401) {
       throw new Error('401 Unauthorized');
     }
 
@@ -251,8 +264,10 @@ export function AppProvider({ children }) {
       }
     }
 
+    const cached = JSON.parse(localStorage.getItem('mymoney_cache') || 'null');
     localStorage.setItem('mymoney_cache', JSON.stringify({
-      expenses: _expenses,
+      // Already up to date, and may hold an expense sent since the list was read
+      expenses: cached?.expenses || newExpenses,
       budgets: _budgets,
       dailyProfits: _dailyProfits,
       profitSummary: _profitSummary,
@@ -374,6 +389,21 @@ export function AppProvider({ children }) {
   useEffect(() => {
     startBackendCheckAndInitialization();
   }, [startBackendCheckAndInitialization]);
+
+  // Opened without internet: bring everything up to date as soon as it is back
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOffline(false);
+      if (!isServerAwake) startBackendCheckAndInitialization();
+    };
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [isServerAwake, startBackendCheckAndInitialization]);
 
   // --- Real-Time Sync (SSE + App Resume / Tab Focus + Fallback Version Check) ---
   const lastSyncTsRef = useRef(0);
@@ -552,7 +582,8 @@ export function AppProvider({ children }) {
     }
   };
 
-  const logout = () => {
+  const logout = ({ forgetWaiting = false } = {}) => {
+    if (forgetWaiting && user?.email) clearPending(user.email);
     setUser(null);
     setToken('');
     clearSession();
@@ -608,11 +639,11 @@ export function AppProvider({ children }) {
       appState, setAppState,
       appError, setAppError,
       retryConnection: startBackendCheckAndInitialization,
-      token, user, setUser, login, logout,
+      token, isGuest: token === GUEST_TOKEN, user, setUser, login, logout,
       activeTab, setActiveTab,
       theme, toggleTheme,
       activeOwner, setActiveOwner, tracker,
-      expenses, setExpenses,
+      expenses, setExpenses, saveExpense, deleteExpense, waitingCount,
       categories, setCategories,
       paymentMethods, setPaymentMethods,
       budgets, setBudgets,

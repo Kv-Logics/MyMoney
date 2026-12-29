@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, LayoutGrid, ScanLine, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { API_BASE, fetchWithAuth } from '../api';
-import { localDateStr } from '../pocketMoney';
+import { nextRepeat } from '../expenseDays';
+import { localDateStr, shortDate } from '../pocketMoney';
 import {
   byMostUsed, detailsFor, lastPaymentMethod, matchTitles, pastTitles, toPickerTime, toStoredTime
 } from '../expenseSuggestions';
 import CategoryIcon from './CategoryIcon';
+import { Switch } from './app/ReminderSettings';
 
 const DEFAULT_PAYMENT_METHODS = ['Cash', 'UPI', 'Credit Card', 'Debit Card', 'Bank Transfer', 'Wallet'];
 const TILES_SHOWN = 7;
@@ -37,7 +38,7 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
 }
 
 function ExpenseForm({ expense, start, onClose }) {
-  const { categories, paymentMethods, expenses, setExpenses, settings, showConfirm } = useApp();
+  const { categories, paymentMethods, expenses, saveExpense, deleteExpense, isGuest, settings, showConfirm } = useApp();
   const editingId = expense?.id || expense?._id;
   const today = localDateStr();
   const yesterday = dayBefore();
@@ -69,7 +70,7 @@ function ExpenseForm({ expense, start, onClose }) {
   });
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showDetails, setShowDetails] = useState(Boolean(expense?.location || expense?.notes || expense?.description));
-  const [isSaving, setIsSaving] = useState(false);
+  const [repeats, setRepeats] = useState(Boolean(expense?.repeats));
   const [error, setError] = useState('');
 
   const suggestions = expense ? [] : matchTitles(past, title);
@@ -111,61 +112,43 @@ function ExpenseForm({ expense, start, onClose }) {
     if (!chosen.time) setTime(value === today ? nowTime() : '');
   };
 
-  const handleSave = async (e) => {
+  // Saved on this device at once; sending it to the server happens behind the scenes
+  const handleSave = (e) => {
     e.preventDefault();
     const parsedAmount = parseFloat(amount);
+    if (isGuest) return setError('Sign in to save expenses.');
     if (!(parsedAmount > 0)) return setError('Enter an amount more than zero.');
     if (!title.trim()) return setError('Say what it was for.');
     if (!category) return setError('Pick a category.');
 
-    setIsSaving(true);
-    setError('');
+    // Keep an old hand-typed time the picker cannot show, unless it was changed
+    const storedTime = time === toPickerTime(expense?.time) && expense ? expense.time || '' : toStoredTime(time);
     try {
-      // Keep an old hand-typed time the picker cannot show, unless it was changed
-      const storedTime = time === toPickerTime(expense?.time) && expense ? expense.time || '' : toStoredTime(time);
-      const res = await fetchWithAuth(`${API_BASE}/expenses${editingId ? `/${editingId}` : ''}`, {
-        method: editingId ? 'PUT' : 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          amount: parsedAmount,
-          category,
-          payment_method: paymentMethod,
-          date: date || today,
-          time: storedTime,
-          location: location.trim(),
-          description: notes.trim(),
-          notes: notes.trim()
-        })
+      saveExpense(editingId, {
+        title: title.trim(),
+        amount: parsedAmount,
+        category,
+        payment_method: paymentMethod,
+        date: date || today,
+        time: storedTime,
+        location: location.trim(),
+        description: notes.trim(),
+        notes: notes.trim(),
+        ...(repeats || expense?.repeats ? { repeats } : {})
       });
-      if (res.status === 401) return setError('Sign in to save expenses.');
-      if (!res.ok) throw new Error(`Save failed: ${res.status}`);
-      const saved = await res.json();
-      setExpenses((prev) => (editingId
-        ? prev.map((item) => ((item.id || item._id) === editingId ? saved : item))
-        : [saved, ...prev.filter((item) => (item.id || item._id) !== saved.id)]));
       onClose();
     } catch (err) {
       console.error('Error saving expense:', err);
-      setError('Could not save. Check your connection and try again.');
-    } finally {
-      setIsSaving(false);
+      setError('This device has no space left to save it. Free some up and try again.');
     }
   };
 
   const handleDelete = async () => {
-    if (!(await showConfirm(`Delete "${expense.title}"?`, 'Delete expense', 'Delete', true))) return;
-    setIsSaving(true);
-    setError('');
-    try {
-      const res = await fetchWithAuth(`${API_BASE}/expenses/${editingId}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
-      setExpenses((prev) => prev.filter((item) => (item.id || item._id) !== editingId));
-      onClose();
-    } catch (err) {
-      console.error('Error deleting expense:', err);
-      setError('Could not delete. Check your connection and try again.');
-      setIsSaving(false);
-    }
+    if (isGuest) return setError('Sign in to change expenses.');
+    const question = `Delete "${expense.title}"?${expense.repeats ? ' It will also stop repeating every month.' : ''}`;
+    if (!(await showConfirm(question, 'Delete expense', 'Delete', true))) return;
+    deleteExpense(editingId);
+    onClose();
   };
 
   return (
@@ -294,6 +277,16 @@ function ExpenseForm({ expense, start, onClose }) {
             </div>
           </div>
 
+          <button type="button" role="switch" aria-checked={repeats} onClick={() => setRepeats(!repeats)} className="flex min-h-[48px] w-full items-center gap-3 text-left">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-slate-900 dark:text-white">Repeat every month</span>
+              <span className="block text-xs text-content-muted dark:text-slate-400">
+                {repeats ? `Added again by itself, next on ${shortDate(nextRepeat(date || today))}` : 'For rent, recharge or subscriptions'}
+              </span>
+            </span>
+            <Switch isOn={repeats} />
+          </button>
+
           <div>
             <button
               type="button"
@@ -329,11 +322,11 @@ function ExpenseForm({ expense, start, onClose }) {
 
           <div className="sticky bottom-[calc(-1*max(1.25rem,env(safe-area-inset-bottom)))] -mx-5 sm:-mx-6 px-5 sm:px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2 bg-white dark:bg-night-raised border-t border-slate-100 dark:border-night-line">
             {error && <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
-            <button type="submit" disabled={isSaving} className="btn-primary w-full">
-              {isSaving ? 'Saving…' : expense ? 'Save changes' : 'Add expense'}
+            <button type="submit" className="btn-primary w-full">
+              {expense ? 'Save changes' : 'Add expense'}
             </button>
             {expense && (
-              <button type="button" onClick={handleDelete} disabled={isSaving} className="min-h-[44px] w-full text-sm font-medium text-rose-700 active:opacity-60 disabled:opacity-50 dark:text-rose-400">
+              <button type="button" onClick={handleDelete} className="min-h-[44px] w-full text-sm font-medium text-rose-700 active:opacity-60 dark:text-rose-400">
                 Delete expense
               </button>
             )}

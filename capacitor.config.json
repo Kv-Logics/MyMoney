@@ -13,6 +13,10 @@
       "androidScaleType": "CENTER_INSIDE",
       "showSpinner": false
     },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_mymoney",
+      "iconColor": "#063f2f"
+    },
     "StatusBar": {
       "style": "DARK",
       "backgroundColor": "#0a0f1d",

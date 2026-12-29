@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
-import { Clock, TrendingUp, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Clock, Share2, TrendingUp, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { categoriesOf, summariseHome } from '../../homeSummary';
-import { shiftMonth, sumOf } from '../../expenseDays';
+import { isRent, shiftMonth, sumOf } from '../../expenseDays';
 import AnimatedAmount from '../AnimatedAmount';
 import PocketMoneyCard from '../PocketMoneyCard';
 import { AppUpdateNotice } from './AppUpdateNotice';
 import CategoryPie from './CategoryPie';
 import ExpenseRow from './ExpenseRow';
 import PeriodNav from './PeriodNav';
+import ShareMonth from './ShareMonth';
 
 const heading = 'text-lg font-semibold text-slate-900 dark:text-white';
 const muted = 'text-sm text-content-muted dark:text-slate-400';
@@ -104,16 +105,25 @@ function StatBox({ label, value, note, icon: Icon, color }) {
   );
 }
 
-function Categories({ expenses, thisMonth, money, onOpenExpense }) {
+function Categories({ expenses, thisMonth, money, onOpenExpense, onShare }) {
   const [month, setMonth] = useState(thisMonth);
   const categories = categoriesOf(expenses, month);
+  const monthName = dayName(`${month}-01`, { month: 'long', year: 'numeric' });
+  const leavesOutRent = expenses.some((e) => e.date?.startsWith(month) && isRent(e));
 
   return (
     <section className={`p-4 ${card}`}>
-      <h2 className={heading}>Category breakdown</h2>
+      <div className="flex min-h-[28px] items-center justify-between">
+        <h2 className={heading}>Category breakdown</h2>
+        {categories.length > 0 && (
+          <button type="button" onClick={() => onShare({ monthName, categories, leavesOutRent })} aria-label={`Share ${monthName}`} className="-my-3 -mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-slate-700 active:bg-slate-100 dark:text-slate-200 dark:active:bg-night-control">
+            <Share2 className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
       <PeriodNav
         unit="month"
-        label={dayName(`${month}-01`, { month: 'long', year: 'numeric' })}
+        label={monthName}
         onBack={() => setMonth(shiftMonth(month, -1))}
         onForward={() => setMonth(shiftMonth(month, 1))}
         isLatest={month >= thisMonth}
@@ -125,14 +135,26 @@ function Categories({ expenses, thisMonth, money, onOpenExpense }) {
   );
 }
 
-export default function AppHome({ onOpenExpense, onOpenPocketMoneyModal, onOpenPocketMoneyHistory }) {
+export default function AppHome({ onOpenExpense, onOpenPocketMoneyModal, onOpenPocketMoneyHistory, backHandler }) {
   const { user, expenses, settings, isSyncing } = useApp();
   const [picked, setPicked] = useState(null);
+  const [sharing, setSharing] = useState(null);
   const firstName = user?.name?.trim().split(/\s+/)[0];
   const home = summariseHome(expenses);
   const money = (value) => `${settings.currency}${Number(value || 0).toLocaleString()}`;
 
+  // The phone's back button closes the share sheet before leaving the app
+  useEffect(() => {
+    backHandler.current = () => {
+      if (!sharing) return false;
+      setSharing(null);
+      return true;
+    };
+    return () => { backHandler.current = null; };
+  }, [sharing]);
+
   return (
+    <>
     <div className="stagger space-y-4 pb-4">
       <header>
         <h1 className="truncate text-xl font-semibold text-slate-900 dark:text-white">{firstName ? `Hello, ${firstName}` : 'Hello'}</h1>
@@ -149,7 +171,9 @@ export default function AppHome({ onOpenExpense, onOpenPocketMoneyModal, onOpenP
         <StatBox label="Today" value={money(home.todaySpent)} note={`${home.todayCount} ${home.todayCount === 1 ? 'entry' : 'entries'}`} icon={Clock} color="#f2603c" />
       </div>
       <PocketMoneyCard onAdd={onOpenPocketMoneyModal} onOpenHistory={onOpenPocketMoneyHistory} />
-      <Categories expenses={expenses} thisMonth={home.month} money={money} onOpenExpense={onOpenExpense} />
+      <Categories expenses={expenses} thisMonth={home.month} money={money} onOpenExpense={onOpenExpense} onShare={setSharing} />
     </div>
+    {sharing && <ShareMonth {...sharing} money={money} onClose={() => setSharing(null)} />}
+    </>
   );
 }
