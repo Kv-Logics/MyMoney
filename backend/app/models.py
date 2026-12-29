@@ -54,6 +54,9 @@ class APIKeyResponse(BaseModel):
 
 # Expense schemas
 class ExpenseCreate(BaseModel):
+    # Chosen by the phone, so sending the same expense again never adds it twice
+    id: Optional[str] = Field(None, pattern="^[0-9a-f]{24}$")
+    repeats: Optional[bool] = None # Comes back every month
     amount: float = Field(..., gt=0)
     title: str = Field(..., min_length=1)
     description: Optional[str] = ""
@@ -66,6 +69,7 @@ class ExpenseCreate(BaseModel):
     notes: Optional[str] = ""
 
 class ExpenseUpdate(BaseModel):
+    repeats: Optional[bool] = None
     amount: Optional[float] = None
     title: Optional[str] = None
     description: Optional[str] = None

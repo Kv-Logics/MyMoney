@@ -31,6 +31,7 @@ def ensure_indexes(database):
     try:
         database["expenses"].create_index([("user_id", 1), ("date", -1)], background=True)
         database["expenses"].create_index([("user_id", 1), ("category", 1)], background=True)
+        database["repeating_expenses"].create_index([("user_id", 1), ("next_date", 1)], background=True)
         database["budgets"].create_index([("user_id", 1), ("category", 1)], background=True)
         database["ai_access"].create_index([("user_id", 1)], background=True)
         database["tasks"].create_index([("user_id", 1), ("due_date", 1)], background=True)

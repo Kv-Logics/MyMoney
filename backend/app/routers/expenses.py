@@ -4,11 +4,13 @@ from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, BackgroundTasks
 from bson import ObjectId
+from pymongo.errors import DuplicateKeyError
 from app.database import get_collection
 from app.auth import get_current_user
 from app.models import ExpenseCreate, ExpenseUpdate, ExtractionResponse, VoiceAgentRequest, VoiceAgentResponse
 from app.utils import serialize_doc, serialize_docs, log_audit_action, verify_sharing_access
 from app.services.llm_extractor import call_gemini_vision, process_voice_narration
+from app.services.repeating import add_due_expenses, mark_repeating, set_repeat
 
 router = APIRouter(prefix="/api/expenses", tags=["Expenses"])
 
@@ -162,13 +164,22 @@ def create_expense(
 ):
     expenses_col = get_collection("expenses")
     
-    new_expense = expense.model_dump()
+    new_expense = expense.model_dump(exclude={"id", "repeats"})
     new_expense["user_id"] = current_user["id"]
     new_expense["user_email"] = current_user["email"]
     new_expense["created_at"] = datetime.utcnow()
     
-    res = expenses_col.insert_one(new_expense)
-    new_expense["_id"] = res.inserted_id
+    if expense.id:
+        new_expense["_id"] = ObjectId(expense.id)
+    try:
+        expenses_col.insert_one(new_expense)
+    except DuplicateKeyError:
+        # The phone never heard back the first time and sent it again, maybe edited since
+        own = {"_id": ObjectId(expense.id), "user_id": current_user["id"]}
+        if not expenses_col.find_one(own):
+            raise HTTPException(status_code=409, detail="This expense id is already used")
+        expenses_col.update_one(own, {"$set": expense.model_dump(exclude={"id", "repeats"})})
+        return _finish_save(expenses_col.find_one(own), expense.repeats)
     
     # Asynchronously execute audit logging & budget alerts
     background_tasks.add_task(
@@ -186,7 +197,12 @@ def create_expense(
         expense.amount
     )
     
-    return serialize_doc(new_expense)
+    return _finish_save(new_expense, expense.repeats)
+
+def _finish_save(expense: dict, repeats: Optional[bool]):
+    if repeats is not None:
+        set_repeat(expense, repeats)
+    return serialize_doc(mark_repeating([expense], expense["user_id"])[0])
 
 @router.get("")
 def get_expenses(
@@ -210,6 +226,8 @@ def get_expenses(
         if not owner_user:
             raise HTTPException(status_code=404, detail="Shared user not found")
         target_user_id = str(owner_user["_id"])
+    else:
+        add_due_expenses(current_user)
         
     expenses_col = get_collection("expenses")
     query = {"user_id": target_user_id}
@@ -250,7 +268,7 @@ def get_expenses(
         sort_opts = [("amount", 1)]
         
     expenses = list(expenses_col.find(query).sort(sort_opts))
-    return serialize_docs(expenses)
+    return serialize_docs(mark_repeating(expenses, target_user_id))
 
 @router.put("/{id}")
 def update_expense(id: str, expense_update: ExpenseUpdate, current_user: dict = Depends(get_current_user)):
@@ -259,9 +277,9 @@ def update_expense(id: str, expense_update: ExpenseUpdate, current_user: dict = 
     if not existing:
         raise HTTPException(status_code=404, detail="Expense not found or unauthorized")
         
-    update_data = {k: v for k, v in expense_update.model_dump().items() if v is not None}
+    update_data = {k: v for k, v in expense_update.model_dump(exclude={"repeats"}).items() if v is not None}
     if not update_data:
-        return serialize_doc(existing)
+        return _finish_save(existing, expense_update.repeats)
         
     update_data["updated_at"] = datetime.utcnow()
     expenses_col.update_one({"_id": ObjectId(id)}, {"$set": update_data})
@@ -280,7 +298,7 @@ def update_expense(id: str, expense_update: ExpenseUpdate, current_user: dict = 
         check_budget_thresholds(current_user["id"], current_user["email"], new_cat, diff)
         
     updated = expenses_col.find_one({"_id": ObjectId(id)})
-    return serialize_doc(updated)
+    return _finish_save(updated, expense_update.repeats)
 
 @router.delete("/{id}")
 def delete_expense(id: str, current_user: dict = Depends(get_current_user)):
@@ -290,6 +308,7 @@ def delete_expense(id: str, current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Expense not found or unauthorized")
         
     expenses_col.delete_one({"_id": ObjectId(id)})
+    set_repeat(existing, False)
     
     log_audit_action(
         user_id=current_user["id"],

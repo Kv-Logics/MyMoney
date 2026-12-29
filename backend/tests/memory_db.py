@@ -3,6 +3,7 @@ import copy
 import re
 
 from bson import ObjectId
+from pymongo.errors import DuplicateKeyError
 
 
 def _compare(have, op, want, spec):
@@ -92,6 +93,8 @@ class MemoryCollection:
 
     def insert_one(self, doc):
         doc.setdefault("_id", ObjectId())
+        if any(d["_id"] == doc["_id"] for d in self.docs if "_id" in d):
+            raise DuplicateKeyError("duplicate _id")
         self.docs.append(copy.deepcopy(doc))
         return Result(doc["_id"])
 

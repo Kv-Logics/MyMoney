@@ -267,6 +267,8 @@ def _purge_user_data(user_id: str, user_email: str):
         ]
     })
     
+    get_collection("repeating_expenses").delete_many({"user_id": user_id_str})
+    
     # 2. Budgets
     get_collection("budgets").delete_many({"user_id": user_id_str})
     

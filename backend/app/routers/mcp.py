@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from bson import ObjectId
 import jwt
 
+from app.services.repeating import set_repeat
 from app.database import get_collection
 from app.auth import JWT_SECRET, JWT_ALGORITHM, hash_api_key, API_KEY_PREFIX
 from app.utils import serialize_doc, serialize_docs
@@ -646,9 +647,11 @@ def execute_mcp_tool(name: str, args: dict, user: dict) -> Any:
     if name == "delete_expense":
         expenses_col = get_collection("expenses")
         exp_id = args.get("id")
-        res = expenses_col.delete_one({"_id": ObjectId(exp_id), "user_id": user_id})
-        if res.deleted_count == 0:
+        expense = expenses_col.find_one({"_id": ObjectId(exp_id), "user_id": user_id})
+        if not expense:
             raise Exception("Expense not found or unauthorized")
+        expenses_col.delete_one({"_id": expense["_id"]})
+        set_repeat(expense, False)
         return {"status": "success", "message": "Expense deleted successfully"}
 
     # 6. get_expense_summary
