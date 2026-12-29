@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { localDateStr } from '../pocketMoney';
 import CategoryIcon from './CategoryIcon';
 import AnimatedAmount from './AnimatedAmount';
+import SharedTrackerNotice from './SharedTrackerNotice';
 import { API_BASE, fetchWithAuth } from '../api';
 import {
   Filter,
@@ -13,7 +14,8 @@ import {
 
 export default function Expenses({ onOpenExpenseModal }) {
   const {
-    expenses,
+    expenses: ownExpenses,
+    tracker,
     setExpenses,
     categories,
     paymentMethods,
@@ -21,6 +23,10 @@ export default function Expenses({ onOpenExpenseModal }) {
     showConfirm
   } = useApp();
 
+  const expenses = tracker ? tracker.expenses : ownExpenses;
+  const categoryNames = tracker
+    ? [...new Set(expenses.map((e) => e.category).filter(Boolean))]
+    : categories.map((c) => c.name);
   const availablePaymentMethods = (paymentMethods && paymentMethods.length > 0)
     ? paymentMethods
     : ['Cash', 'UPI', 'Credit Card', 'Debit Card', 'Bank Transfer', 'Wallet'];
@@ -140,6 +146,8 @@ export default function Expenses({ onOpenExpenseModal }) {
 
   return (
     <div className="space-y-6">
+      <SharedTrackerNotice />
+
       {/* Search & Filters Collapsible Panel */}
       <div className="app-card space-y-4">
         <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsFilterOpen(!isFilterOpen)}>
@@ -175,7 +183,7 @@ export default function Expenses({ onOpenExpenseModal }) {
                 className="form-input"
               >
                 <option value="">All Categories</option>
-                {categories.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                {categoryNames.map(name => <option key={name} value={name}>{name}</option>)}
               </select>
             </div>
 
@@ -276,7 +284,7 @@ export default function Expenses({ onOpenExpenseModal }) {
           <div className="py-10 text-center">
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">No expenses found</p>
             <p className="text-xs text-content-muted dark:text-slate-400 mt-1">
-              {expenses.length > 0 ? 'Try clearing or changing the filters.' : 'Add your first expense to see it here.'}
+              {expenses.length > 0 ? 'Try clearing or changing the filters.' : tracker ? 'There is nothing to show here.' : 'Add your first expense to see it here.'}
             </p>
           </div>
         ) : (
@@ -293,7 +301,7 @@ export default function Expenses({ onOpenExpenseModal }) {
                     {group.items.map(item => (
                       <li key={item.id || item._id} className="flex items-center gap-3 py-2">
                         <CategoryIcon name={item.category} />
-                        <button type="button" onClick={() => onOpenExpenseModal(item)} aria-label={`Edit ${item.title}`} className="min-w-0 flex-1 flex items-center gap-3 text-left rounded-lg active:opacity-60 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40">
+                        <button type="button" disabled={Boolean(tracker)} onClick={() => onOpenExpenseModal(item)} aria-label={tracker ? undefined : `Edit ${item.title}`} className="min-w-0 flex-1 flex items-center gap-3 text-left rounded-lg active:opacity-60 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40">
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-semibold text-slate-900 dark:text-white truncate">{item.title}</span>
                             <span className="block text-xs text-content-muted dark:text-slate-400 truncate">
@@ -304,9 +312,11 @@ export default function Expenses({ onOpenExpenseModal }) {
                             {settings.currency}{item.amount.toLocaleString()}
                           </span>
                         </button>
-                        <button type="button" onClick={() => handleDeleteExpense(item.id || item._id)} aria-label={`Delete ${item.title}`} className="icon-btn icon-btn-danger -mr-3 -ml-2">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {!tracker && (
+                          <button type="button" onClick={() => handleDeleteExpense(item.id || item._id)} aria-label={`Delete ${item.title}`} className="icon-btn icon-btn-danger -mr-3 -ml-2">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -324,7 +334,7 @@ export default function Expenses({ onOpenExpenseModal }) {
                     <th className="pb-3 font-medium">Payment</th>
                     <th className="pb-3 font-medium">Date</th>
                     <th className="pb-3 font-medium text-right">Amount</th>
-                    <th className="pb-3 font-medium text-right">Actions</th>
+                    {!tracker && <th className="pb-3 font-medium text-right">Actions</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-night-line">
@@ -345,14 +355,16 @@ export default function Expenses({ onOpenExpenseModal }) {
                       <td className="py-3 text-right font-semibold text-slate-900 dark:text-white tabular-nums">
                         {settings.currency}{item.amount.toLocaleString()}
                       </td>
-                      <td className="py-1 text-right whitespace-nowrap">
-                        <button type="button" onClick={() => onOpenExpenseModal(item)} aria-label={`Edit ${item.title}`} className="icon-btn">
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" onClick={() => handleDeleteExpense(item.id || item._id)} aria-label={`Delete ${item.title}`} className="icon-btn icon-btn-danger">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
+                      {!tracker && (
+                        <td className="py-1 text-right whitespace-nowrap">
+                          <button type="button" onClick={() => onOpenExpenseModal(item)} aria-label={`Edit ${item.title}`} className="icon-btn">
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button type="button" onClick={() => handleDeleteExpense(item.id || item._id)} aria-label={`Delete ${item.title}`} className="icon-btn icon-btn-danger">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

@@ -106,17 +106,20 @@ def login(credentials: UserLogin):
     
     return _session_response(user)
 
-@router.post("/google")
-def google_login(payload: GoogleLogin):
-    """Signs in with Google, linking to an existing account with the same email."""
+def _google_claims(credential: str) -> dict:
     try:
-        claims = verify_google_credential(payload.credential)
+        return verify_google_credential(credential)
     except GoogleAuthNotConfigured:
         raise HTTPException(status_code=503, detail="Google sign-in is not configured.")
     except GoogleUnavailable:
         raise HTTPException(status_code=503, detail="Could not reach Google. Please try again.")
     except GoogleTokenInvalid:
         raise HTTPException(status_code=401, detail="Google sign-in could not be verified.")
+
+@router.post("/google")
+def google_login(payload: GoogleLogin):
+    """Signs in with Google, linking to an existing account with the same email."""
+    claims = _google_claims(payload.credential)
 
     users_col = get_collection("users")
     google_id = claims["sub"]
@@ -337,7 +340,10 @@ def _purge_user_data(user_id: str, user_email: str):
         ]
     })
     
-    # 14. Finally delete user record
+    # 14. Activity log, which repeats expense names and amounts. Only the note that the account was deleted stays.
+    get_collection("audit_logs").delete_many({"user_id": user_id_str, "action": {"$ne": "delete_account"}})
+    
+    # 15. Finally delete user record
     get_collection("users").delete_one({"_id": ObjectId(user_id_str)})
 
 @router.delete("/delete-account")
@@ -354,7 +360,15 @@ def delete_own_account(payload: DeleteAccountRequest, current_user: dict = Depen
     
     users_col = get_collection("users")
     user = users_col.find_one({"_id": ObjectId(user_id)})
-    if not user or not verify_password(payload.password, user.get("password", "")):
+    if not user:
+        raise HTTPException(status_code=404, detail="Account not found.")
+    if payload.google_credential:
+        if not user.get("google_id") or _google_claims(payload.google_credential)["sub"] != user["google_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="That is not the Google account you sign in with. Account deletion aborted."
+            )
+    elif not payload.password or not user.get("password") or not verify_password(payload.password, user["password"]):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Incorrect password. Account deletion aborted."

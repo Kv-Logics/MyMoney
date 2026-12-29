@@ -106,7 +106,7 @@ export default function SharingPage() {
                 Currently Viewing Shared Tracker: <span className="underline">{activeOwner}</span>
               </p>
               <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
-                You have real-time view-only access to this user's expenses.
+                You can look at these expenses, but not change them.
               </p>
             </div>
           </div>

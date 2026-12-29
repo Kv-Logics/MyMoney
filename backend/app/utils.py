@@ -49,13 +49,15 @@ DEFAULT_CATEGORIES = [
 DEFAULT_PAYMENT_METHODS = ["Cash", "UPI", "Credit Card", "Debit Card", "Bank Transfer", "Wallet"]
 
 def verify_sharing_access(target_user_email: str, current_user_email: str) -> bool:
-    if target_user_email == current_user_email:
+    owner = target_user_email.strip()
+    viewer = current_user_email.strip()
+    if owner.lower() == viewer.lower():
         return True
     
     sharing_col = get_collection("sharing")
     # Check if there is an active sharing access entry
     access = sharing_col.find_one({
-        "owner_email": target_user_email,
-        "shared_with_email": current_user_email
+        "owner_email": {"$in": [owner, owner.lower()]},
+        "shared_with_email": {"$in": [viewer, viewer.lower()]}
     })
     return access is not None

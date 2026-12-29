@@ -5,6 +5,9 @@ import { localDateStr } from '../pocketMoney';
 
 const AppContext = createContext();
 
+const NO_EXPENSES = [];
+const GUEST_TOKEN = 'guest_token_demo';
+
 const VALID_TABS = ['dashboard', 'ai-agent', 'expenses', 'profit', 'budgets', 'tasks', 'reports', 'sharing', 'audit-log', 'settings'];
 
 function getInitialTab() {
@@ -37,7 +40,9 @@ export function AppProvider({ children }) {
   const [user, setUser] = useState(loadStoredUser);
   const [activeTab, setActiveTab] = useState(getInitialTab);
   const [theme, setTheme] = useState(localStorage.getItem('mymoney_theme') || 'light');
+  // Email of the person whose shared expenses are open; null shows your own
   const [activeOwner, setActiveOwner] = useState(null);
+  const [sharedView, setSharedView] = useState({ owner: null, status: 'loading', expenses: NO_EXPENSES });
 
   // Check local cache for instant load
   const cachedDataStr = localStorage.getItem('mymoney_cache');
@@ -122,7 +127,7 @@ export function AppProvider({ children }) {
   }, []);
 
   const loadAllDataInternal = async (authToken = token) => {
-    if (authToken === 'guest_token_demo') {
+    if (authToken === GUEST_TOKEN) {
       const todayStr = localDateStr();
       const mockExpenses = [
         { _id: 'g1', title: 'Groceries & Provisions', amount: 850, category: 'Food', payment_method: 'UPI', date: todayStr },
@@ -276,7 +281,7 @@ export function AppProvider({ children }) {
     }
 
     // Guest data is local, so there is no server to wait for
-    if (storedToken === 'guest_token_demo') {
+    if (storedToken === GUEST_TOKEN) {
       await loadAllDataInternal(storedToken);
       setAppState('READY');
       return;
@@ -375,7 +380,7 @@ export function AppProvider({ children }) {
   const syncDebounceRef = useRef(null);
 
   useEffect(() => {
-    if (!token || !isServerAwake) return;
+    if (!token || token === GUEST_TOKEN || !isServerAwake) return;
 
     let isMounted = true;
     let eventSource = null;
@@ -396,9 +401,11 @@ export function AppProvider({ children }) {
     const checkSyncVersion = async () => {
       if (!isMounted || document.visibilityState === 'hidden') return;
       try {
-        const res = await fetchWithAuth('/api/sync/version', {}, token);
-        if (res && typeof res.ts === 'number' && res.ts > lastSyncTsRef.current) {
-          lastSyncTsRef.current = res.ts;
+        const res = await fetchWithAuth(`${API_BASE}/sync/version`);
+        if (!res.ok) return;
+        const { ts } = await res.json();
+        if (typeof ts === 'number' && ts > lastSyncTsRef.current) {
+          lastSyncTsRef.current = ts;
           triggerSilentSync();
         }
       } catch (err) {
@@ -408,7 +415,7 @@ export function AppProvider({ children }) {
 
     // 1. Live SSE Stream
     try {
-      const streamUrl = `${API_BASE}/api/sync/stream?token=${encodeURIComponent(token)}`;
+      const streamUrl = `${API_BASE}/sync/stream?token=${encodeURIComponent(token)}`;
       eventSource = new EventSource(streamUrl);
       eventSource.onmessage = (event) => {
         if (!isMounted || !event?.data) return;
@@ -475,6 +482,33 @@ export function AppProvider({ children }) {
     };
   }, [token, isServerAwake]);
 
+  // Someone else's expenses stay apart from your own, and are never saved on this device
+  const loadSharedView = useCallback(async (owner) => {
+    const show = (status, items = NO_EXPENSES) => setSharedView((prev) => (
+      prev.owner === owner ? { owner, status, expenses: items } : prev
+    ));
+    setSharedView({ owner, status: 'loading', expenses: NO_EXPENSES });
+    try {
+      const res = await fetchWithAuth(`${API_BASE}/expenses?owner_email=${encodeURIComponent(owner)}`);
+      if (res.ok) show('ready', await res.json());
+      else show(res.status === 403 || res.status === 404 ? 'denied' : 'error');
+    } catch (err) {
+      console.warn('Could not load shared expenses:', err);
+      show('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeOwner) loadSharedView(activeOwner);
+  }, [activeOwner, loadSharedView]);
+
+  const tracker = activeOwner && {
+    ...(sharedView.owner === activeOwner ? sharedView : { status: 'loading', expenses: NO_EXPENSES }),
+    name: sharedByList.find((item) => item.owner_email === activeOwner)?.owner_name || activeOwner,
+    retry: () => loadSharedView(activeOwner),
+    close: () => setActiveOwner(null)
+  };
+
   const loadAllData = async () => {
     try {
       await loadAllDataInternal(token);
@@ -505,6 +539,7 @@ export function AppProvider({ children }) {
     sessionStorage.setItem('backendAwakeTimestamp', Date.now().toString());
     setIsAuthModalOpen(false);
     setAppState('READY');
+    setIsServerAwake(userToken !== GUEST_TOKEN);
 
     try {
       await loadAllDataInternal(userToken);
@@ -533,6 +568,9 @@ export function AppProvider({ children }) {
     setTasks([]);
     setPocketMoneyData({ deposits: [] });
     setSharingList([]);
+    setSharedByList([]);
+    setActiveOwner(null);
+    setSharedView({ owner: null, status: 'loading', expenses: NO_EXPENSES });
     setAuditLogs([]);
 
     localStorage.removeItem('mymoney_cache');
@@ -573,7 +611,7 @@ export function AppProvider({ children }) {
       token, user, setUser, login, logout,
       activeTab, setActiveTab,
       theme, toggleTheme,
-      activeOwner, setActiveOwner,
+      activeOwner, setActiveOwner, tracker,
       expenses, setExpenses,
       categories, setCategories,
       paymentMethods, setPaymentMethods,

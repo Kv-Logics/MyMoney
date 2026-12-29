@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { localDateStr } from '../../pocketMoney';
 import { monthOf, shiftMonth, shortAmount, sumOf } from '../../expenseDays';
 import CategoryIcon from '../CategoryIcon';
+import SharedTrackerNotice from '../SharedTrackerNotice';
 import DaySlots from './DaySlots';
 import PeriodNav from './PeriodNav';
 import { useSwipe } from './useSwipe';
@@ -65,7 +66,7 @@ function Results({ items, money, onOpenExpense }) {
       <ul className="mt-1">
         {items.slice(0, shown).map((item) => (
           <li key={item.id || item._id}>
-            <button type="button" onClick={() => onOpenExpense(item)} className="flex min-h-[60px] w-full items-center gap-3 text-left active:opacity-60">
+            <button type="button" disabled={!onOpenExpense} onClick={() => onOpenExpense(item)} className="flex min-h-[60px] w-full items-center gap-3 text-left active:opacity-60">
               <CategoryIcon name={item.category} className="h-9 w-9" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-base text-slate-900 dark:text-white">{item.title}</span>
@@ -137,7 +138,8 @@ const contains = (expense, words) => {
 };
 
 export default function AppExpenses({ onOpenExpense, backHandler }) {
-  const { expenses, categories, paymentMethods, settings } = useApp();
+  const { expenses: ownExpenses, tracker, categories, paymentMethods, settings } = useApp();
+  const expenses = tracker ? tracker.expenses : ownExpenses;
   const today = localDateStr();
   const [picked, setPicked] = useState(today);
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -201,6 +203,7 @@ export default function AppExpenses({ onOpenExpense, backHandler }) {
 
   return (
     <div className="space-y-4 pb-4">
+      <SharedTrackerNotice />
       {isSearching || isListing ? (
         <div className="-mx-3 flex items-center">
           <button type="button" onClick={leaveList} aria-label="Back to calendar" className={iconButton}><ArrowLeft className="h-6 w-6" /></button>
@@ -226,7 +229,7 @@ export default function AppExpenses({ onOpenExpense, backHandler }) {
         </div>
       )}
 
-      {isListing && <Results key={`${query}${JSON.stringify(filters)}`} items={results} money={money} onOpenExpense={onOpenExpense} />}
+      {isListing && <Results key={`${query}${JSON.stringify(filters)}`} items={results} money={money} onOpenExpense={tracker ? null : onOpenExpense} />}
       {!isListing && isSearching && <p className={`py-10 text-center ${muted}`}>Type what you bought, where, or how much.</p>}
       {!isListing && !isSearching && (
         <>
@@ -241,7 +244,7 @@ export default function AppExpenses({ onOpenExpense, backHandler }) {
               </h2>
               <span className="text-lg font-medium tabular-nums text-slate-900 dark:text-white">{money(pickedTotal)}</span>
             </div>
-            <DaySlots date={picked} onOpenExpense={onOpenExpense} />
+            <DaySlots date={picked} expenses={expenses} onOpenExpense={tracker ? null : onOpenExpense} />
           </section>
         </>
       )}
@@ -251,7 +254,7 @@ export default function AppExpenses({ onOpenExpense, backHandler }) {
           filters={filters}
           onChange={setFilters}
           onClose={() => setIsFilterOpen(false)}
-          categoryNames={categories.map((c) => (typeof c === 'string' ? c : c.name)).filter(Boolean)}
+          categoryNames={[...new Set((tracker ? expenses.map((e) => e.category) : categories.map((c) => (typeof c === 'string' ? c : c.name))).filter(Boolean))]}
           methods={paymentMethods?.length > 0 ? paymentMethods : ['Cash', 'UPI', 'Credit Card', 'Debit Card', 'Bank Transfer', 'Wallet']}
         />
       )}

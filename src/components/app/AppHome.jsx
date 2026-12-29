@@ -62,7 +62,7 @@ function Today({ home, money, onOpenExpense }) {
         <h2 className={heading}>Today</h2>
         <span className="text-lg font-medium tabular-nums text-slate-900 dark:text-white">{money(sumOf(expenses.filter((e) => e.date === home.today)))}</span>
       </div>
-      <DaySlots date={home.today} onOpenExpense={onOpenExpense} />
+      <DaySlots date={home.today} expenses={expenses} onOpenExpense={onOpenExpense} />
     </section>
   );
 }

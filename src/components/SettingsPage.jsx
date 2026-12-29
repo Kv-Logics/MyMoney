@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { isAppUi } from '../api';
+import GoogleSignInButton, { isGoogleSignInAvailable } from './GoogleSignInButton';
 import { AppUpdateSettings } from './app/AppUpdateNotice';
 import { Key, Shield, Bell, Send, Copy, Check, Trash2, Sparkles, Terminal, ArrowUpCircle, Download, RefreshCw } from 'lucide-react';
 import { App } from '@capacitor/app';
@@ -23,6 +24,7 @@ export default function SettingsPage() {
   const [newGeneratedKey, setNewGeneratedKey] = useState('');
   const [copiedKey, setCopiedKey] = useState(false);
   const [apiKeyLoading, setApiKeyLoading] = useState(false);
+  const [apiKeyStatus, setApiKeyStatus] = useState(null);
 
   // Auto-Update & GitHub Releases State
   const [installedVersion, setInstalledVersion] = useState('1.0.1');
@@ -117,17 +119,22 @@ export default function SettingsPage() {
   };
 
   const handleGenerateKey = async () => {
+    const failed = { type: 'error', message: 'Could not create a key. Please try again.' };
     setApiKeyLoading(true);
+    setApiKeyStatus(null);
     try {
       const { API_BASE, fetchWithAuth } = await import('../api');
-      const res = await fetchWithAuth(`${API_BASE}/auth/api-key/generate`, { method: 'POST' });
+      const res = await fetchWithAuth(`${API_BASE}/auth/api-key`, { method: 'POST' });
       if (res.ok) {
         const data = await res.json();
         setNewGeneratedKey(data.api_key);
         loadApiKeyInfo();
+      } else {
+        setApiKeyStatus(failed);
       }
     } catch (e) {
       console.error(e);
+      setApiKeyStatus(failed);
     } finally {
       setApiKeyLoading(false);
     }
@@ -150,9 +157,10 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteAccount = async (e) => {
-    e.preventDefault();
-    if (!deletePassword) return;
+  // Accounts made with Google have no password, so they confirm with Google
+  const confirmsWithGoogle = user?.has_password === false;
+
+  const handleDeleteAccount = async (proof) => {
     if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
       setDeleteStatus({ type: 'error', message: 'Please type DELETE to confirm account deletion.' });
       return;
@@ -165,7 +173,7 @@ export default function SettingsPage() {
       const res = await fetchWithAuth(`${API_BASE}/auth/delete-account`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: deletePassword })
+        body: JSON.stringify(proof)
       });
       const data = await res.json().catch(() => ({}));
 
@@ -176,7 +184,7 @@ export default function SettingsPage() {
           window.location.href = '/';
         }, 1200);
       } else {
-        setDeleteStatus({ type: 'error', message: data.detail || 'Failed to delete account. Please verify your password.' });
+        setDeleteStatus({ type: 'error', message: data.detail || 'Could not delete the account. Please try again.' });
       }
     } catch (err) {
       console.error('Delete account error:', err);
@@ -257,6 +265,7 @@ export default function SettingsPage() {
             </header>
 
             <div className="space-y-4">
+              <StatusBanner status={apiKeyStatus} />
               {newGeneratedKey && (
                 <div className="p-3 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-lg space-y-2">
                   <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
@@ -776,19 +785,21 @@ export default function SettingsPage() {
           <div className="space-y-3">
             <StatusBanner status={deleteStatus} />
 
-            <form onSubmit={handleDeleteAccount} className="space-y-3">
+            <form onSubmit={(e) => { e.preventDefault(); if (!confirmsWithGoogle) handleDeleteAccount({ password: deletePassword }); }} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="form-label">Enter your password to confirm</label>
-                  <input
-                    type="password"
-                    required
-                    placeholder="Your current password"
-                    value={deletePassword}
-                    onChange={(e) => setDeletePassword(e.target.value)}
-                    className="form-input focus:border-rose-500/60 focus-visible:ring-rose-500/30"
-                  />
-                </div>
+                {!confirmsWithGoogle && (
+                  <div>
+                    <label className="form-label">Enter your password to confirm</label>
+                    <input
+                      type="password"
+                      required
+                      placeholder="Your current password"
+                      value={deletePassword}
+                      onChange={(e) => setDeletePassword(e.target.value)}
+                      className="form-input focus:border-rose-500/60 focus-visible:ring-rose-500/30"
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="form-label">Type <span className="text-rose-600 dark:text-rose-400 font-mono font-medium">DELETE</span> to verify</label>
                   <input
@@ -802,15 +813,31 @@ export default function SettingsPage() {
                 </div>
               </div>
 
+              {confirmsWithGoogle && (
+                <div className="max-w-sm space-y-2">
+                  <p className="text-sm text-slate-700 dark:text-slate-300">
+                    {isGoogleSignInAvailable
+                      ? <>Type DELETE, then continue with Google as {user.email}. Your account is deleted right after that.</>
+                      : 'Google sign-in is not available here, so this account cannot be deleted from this page.'}
+                  </p>
+                  {isGoogleSignInAvailable && (
+                    <GoogleSignInButton
+                      onCredential={(credential) => handleDeleteAccount({ google_credential: credential })}
+                      disabled={isDeletingAccount || deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
+                    />
+                  )}
+                </div>
+              )}
+
               <div className="flex items-center gap-3 pt-1">
-                <button
+                {!confirmsWithGoogle && <button
                   type="submit"
                   disabled={isDeletingAccount || !deletePassword || deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
                   className="py-2 px-4 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-medium text-xs rounded-lg transition-colors duration-150 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>{isDeletingAccount ? 'Permanently purging data…' : 'Permanently delete my account'}</span>
-                </button>
+                </button>}
                 <button
                   type="button"
                   disabled={isDeletingAccount}

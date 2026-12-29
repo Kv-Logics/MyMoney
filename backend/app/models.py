@@ -26,7 +26,9 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=6)
 
 class DeleteAccountRequest(BaseModel):
-    password: str = Field(..., min_length=1)
+    """Accounts without a password confirm with a fresh Google sign-in instead."""
+    password: Optional[str] = None
+    google_credential: Optional[str] = None
 
 class UserResponse(BaseModel):
     id: str

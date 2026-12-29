@@ -37,7 +37,7 @@ import { isAppUi } from './api';
 import { initCapacitor, updateNativeStatusBar } from './native/capacitor';
 
 function MainContent() {
-  const { activeTab, setActiveTab, isMobileMenuOpen, setIsMobileMenuOpen, theme, appState } = useApp();
+  const { activeTab, setActiveTab, activeOwner, isMobileMenuOpen, setIsMobileMenuOpen, theme, appState } = useApp();
   useUpdateWatcher();
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [expenseModalData, setExpenseModalData] = useState(null);
@@ -159,7 +159,7 @@ function MainContent() {
         )}
 
         <main ref={mainRef} className={`flex-1 overflow-y-auto overflow-x-hidden ${isAppUi ? 'px-5 py-4' : 'p-4 md:p-6'}`}>
-          <div key={activeTab} className="page-enter space-y-4 md:space-y-6">
+          <div key={`${activeTab}-${activeOwner || ''}`} className="page-enter space-y-4 md:space-y-6">
           {activeTab === 'dashboard' && isAppUi && (
             <AppHome
               onOpenExpense={handleOpenExpenseModal}

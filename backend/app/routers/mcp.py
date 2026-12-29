@@ -792,7 +792,7 @@ def execute_mcp_tool(name: str, args: dict, user: dict) -> Any:
 
     # 9. list_savings_goals
     if name == "list_savings_goals":
-        savings_col = get_collection("savings")
+        savings_col = get_collection("savings_goals")
         goals = list(savings_col.find({"user_id": user_id}))
         return serialize_docs(goals)
 

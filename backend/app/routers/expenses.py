@@ -1,3 +1,5 @@
+import os
+import re
 from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, BackgroundTasks
@@ -204,7 +206,7 @@ def get_expenses(
         if not verify_sharing_access(owner_email, current_user["email"]):
             raise HTTPException(status_code=403, detail="No viewing permission for this user")
         users_col = get_collection("users")
-        owner_user = users_col.find_one({"email": owner_email})
+        owner_user = users_col.find_one({"email": {"$regex": f"^{re.escape(owner_email.strip())}$", "$options": "i"}})
         if not owner_user:
             raise HTTPException(status_code=404, detail="Shared user not found")
         target_user_id = str(owner_user["_id"])
