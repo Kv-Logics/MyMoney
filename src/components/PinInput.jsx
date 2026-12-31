@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 
-export const PIN_LENGTH = 6;
-const GROUP = 3;
+export const PIN_LENGTH = 4;
+const GROUP = 2;
 // Time to see the last digit land, a wrong PIN, and the bar become the logo. Shared with index.css.
 const LANDING = 350;
 const WRONG_STAYS = 600;
@@ -9,9 +9,9 @@ export const PIN_ACCEPTED = 1250;
 
 // Same rule as is_easy_pin on the server
 export const isEasyPin = (pin) => '01234567890'.includes(pin) || '09876543210'.includes(pin)
-  || [1, 2, 3].some((size) => pin === pin.slice(0, size).repeat(PIN_LENGTH / size));
+  || [1, 2].some((size) => pin === pin.slice(0, size).repeat(PIN_LENGTH / size));
 
-// Two groups of three over one real input. A digit pops in, then becomes a dot, and a full group
+// Two pairs over one real input. A digit pops in, then becomes a dot, and a full group
 // turns green. While the PIN is checked the groups close up and the coin between them hops.
 // The right PIN folds the bar into the logo's M. `state` is idle, busy, wrong or right.
 export function PinInput({ label, value, onChange, onComplete, state = 'idle' }) {
@@ -40,7 +40,7 @@ export function PinInput({ label, value, onChange, onComplete, state = 'idle' })
   const group = (from) => (
     <div className={`pin-group relative flex h-14 flex-1 rounded-full ${value.length >= from + GROUP ? 'pin-full' : ''}`}>
       {isFocused && !isLocked && value.length >= from && value.length < from + GROUP && (
-        <span className="pin-next absolute inset-y-1.5 left-0 flex w-1/3 items-center justify-center" style={{ transform: `translateX(${(value.length - from) * 100}%)` }}>
+        <span className="pin-next absolute inset-y-1.5 left-0 flex w-1/2 items-center justify-center" style={{ transform: `translateX(${(value.length - from) * 100}%)` }}>
           <span className="pin-knob flex h-11 w-11 items-center justify-center rounded-full"><span className="pin-caret h-5 w-0.5 rounded-full" /></span>
         </span>
       )}
@@ -119,7 +119,7 @@ export function PinSetup({ onSave, onDone }) {
   return (
     <div className="space-y-3">
       <p key={first ? 'text-again' : 'text-choose'} className="animate-fade-in text-center text-base text-slate-700 dark:text-slate-200" aria-live="polite">
-        {state === 'right' ? 'Your PIN is set' : first ? 'Enter it once more' : 'Choose 6 digits'}
+        {state === 'right' ? 'Your PIN is set' : first ? 'Enter it once more' : `Choose ${PIN_LENGTH} digits`}
       </p>
       {/* A new set of boxes for each round, so the digits animate again */}
       <PinInput

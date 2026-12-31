@@ -15,7 +15,7 @@ class UserLogin(BaseModel):
 class LoginStart(BaseModel):
     email: str
 
-Pin = Annotated[str, Field(pattern="^[0-9]{6}$")]
+Pin = Annotated[str, Field(pattern="^[0-9]{4}$")]
 
 class PinLogin(BaseModel):
     email: str

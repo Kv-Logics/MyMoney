@@ -10,7 +10,7 @@ from app import auth as app_auth, pin
 from app.routers import auth
 
 EMAIL = "asha@example.com"
-PIN = "481516"
+PIN = "4815"
 
 
 @pytest.fixture
@@ -60,15 +60,33 @@ def test_pin_logs_in_and_is_never_sent_back(client):
     assert PIN not in str(client.db("users").docs)
 
 
+def wait(monkeypatch):
+    later = time.time() + pin.LOCKED_FOR + 1
+    monkeypatch.setattr(pin.time, "time", lambda: later)
+
+
 def test_five_wrong_pins_lock_even_the_right_one(client, monkeypatch):
     set_pin(client, register(client)["access_token"])
-    replies = [login(client, "000000") for _ in range(5)]
+    replies = [login(client, "0000") for _ in range(5)]
     assert [r.status_code for r in replies] == [400] * 4 + [429]
     assert "1 try left" in replies[3].json()["detail"]
     assert login(client).status_code == 429
-    assert client.post("/api/auth/login", json={"email": EMAIL, "password": "secret"}).status_code == 200
-    later = time.time() + pin.LOCKED_FOR + 1
+    wait(monkeypatch)
+    assert login(client).status_code == 200
+
+
+def test_ten_wrong_pins_need_another_login(client, monkeypatch):
+    set_pin(client, register(client)["access_token"])
+    [login(client, "0000") for _ in range(5)]
+    wait(monkeypatch)
+    replies = [login(client, "0000") for _ in range(5)]
+    assert "password or Google" in replies[-1].json()["detail"]
+    later = pin.time.time() + 30 * 86400
     monkeypatch.setattr(pin.time, "time", lambda: later)
+    assert login(client).status_code == 429
+    assert method(client) == "password"
+    assert client.post("/api/auth/login", json={"email": EMAIL, "password": "secret"}).status_code == 200
+    assert method(client) == "pin"
     assert login(client).status_code == 200
 
 
@@ -76,17 +94,17 @@ def test_a_right_pin_clears_earlier_mistakes(client):
     set_pin(client, register(client)["access_token"])
     for _ in range(3):
         for _ in range(4):
-            login(client, "000000")
+            login(client, "0000")
         assert login(client).status_code == 200
 
 
-@pytest.mark.parametrize("easy", ["111111", "123456", "654321", "121212", "123123", "567890"])
+@pytest.mark.parametrize("easy", ["1111", "1234", "4321", "1212", "7890"])
 def test_easy_pins_are_refused(client, easy):
     assert set_pin(client, register(client)["access_token"], easy).status_code == 400
 
 
-@pytest.mark.parametrize("bad", ["12345", "1234567", "12a456", "", "١٢٣٤٥٦"])
-def test_a_pin_is_six_digits(client, bad):
+@pytest.mark.parametrize("bad", ["123", "12345", "12a4", "", "١٢٣٤"])
+def test_a_pin_is_four_digits(client, bad):
     assert set_pin(client, register(client)["access_token"], bad).status_code == 422
 
 
@@ -96,9 +114,9 @@ def test_an_older_session_must_prove_itself(client):
     assert set_pin(client, renewed).status_code == 400
     assert set_pin(client, renewed, current="wrong").status_code == 400
     assert set_pin(client, renewed, current="secret").status_code == 200
-    assert set_pin(client, renewed, "909172", current="secret").status_code == 400
-    assert set_pin(client, renewed, "909172", current=PIN).status_code == 200
-    assert login(client, "909172").status_code == 200
+    assert set_pin(client, renewed, "9091", current="secret").status_code == 400
+    assert set_pin(client, renewed, "9091", current=PIN).status_code == 200
+    assert login(client, "9091").status_code == 200
 
 
 def test_an_api_key_cannot_set_a_pin(client):

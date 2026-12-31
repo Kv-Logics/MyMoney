@@ -70,7 +70,7 @@ export default function PinSettings() {
       <div>
         <h3 className="text-base font-semibold text-slate-900 dark:text-white">Login PIN</h3>
         <p className="mt-1 text-sm text-content-muted dark:text-slate-400">
-          {hasPin ? 'You log in with your email and a 6-digit PIN.' : hasNoProof ? 'Log in with Google once more and you can set a 6-digit PIN.' : 'Log in with 6 digits instead of your password.'}
+          {hasPin ? 'You log in with your email and a 4-digit PIN.' : hasNoProof ? 'Log in with Google once more and you can set a 4-digit PIN.' : 'Log in with 4 digits instead of your password.'}
         </p>
       </div>
       {message && <p role="status" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{message}</p>}

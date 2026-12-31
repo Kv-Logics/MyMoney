@@ -41,7 +41,7 @@ from app.google_auth import (
     is_email_authoritative,
     verify_google_credential
 )
-from app.pin import NO_PIN, check_pin, is_easy_pin, new_pin
+from app.pin import NO_PIN, allow_pin_again, check_pin, is_easy_pin, is_pin_off, new_pin
 from app.utils import serialize_doc, serialize_docs, DEFAULT_PAYMENT_METHODS, log_audit_action
 
 ADMIN_EMAILS = {"keerthivasan.220722@gmail.com", "a.keerthivasan7676@gmail.com"}
@@ -112,6 +112,7 @@ def login(credentials: UserLogin):
     if not user or not verify_password(credentials.password, user.get("password", "")):
         raise HTTPException(status_code=400, detail="Invalid email or password")
     
+    allow_pin_again(users_col, user)
     return _session_response(user)
 
 def _find_by_email(email: str):
@@ -123,7 +124,7 @@ def login_method(payload: LoginStart):
     user = _find_by_email(payload.email)
     if not user:
         return {"method": "new"}
-    if user.get("pin_hash"):
+    if user.get("pin_hash") and not is_pin_off(user):
         return {"method": "pin", "has_password": bool(user.get("password"))}
     return {"method": "password" if user.get("password") else "google"}
 
@@ -184,6 +185,7 @@ def google_login(payload: GoogleLogin):
     # The Google ID is stable; the email on a Google account can change.
     user = users_col.find_one({"google_id": google_id})
     if user:
+        allow_pin_again(users_col, user)
         return _session_response(user)
 
     user = users_col.find_one({"email": {"$regex": f"^{re.escape(clean_email)}$", "$options": "i"}})
@@ -198,6 +200,7 @@ def google_login(payload: GoogleLogin):
         link = {"google_id": google_id, "google_linked_at": datetime.utcnow()}
         users_col.update_one({"_id": user["_id"]}, {"$set": link})
         user.update(link)
+        allow_pin_again(users_col, user)
         log_audit_action(
             user_id=str(user["_id"]),
             user_name=user.get("name", "User"),
