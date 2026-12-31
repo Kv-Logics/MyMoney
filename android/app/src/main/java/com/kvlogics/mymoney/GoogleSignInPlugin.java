@@ -53,7 +53,7 @@ public class GoogleSignInPlugin extends Plugin {
                     // The type names the cause, e.g. no Google account or an unregistered app
                     Log.w("GoogleSignIn", error.getType() + ": " + error.getMessage());
                     boolean isCancelled = error instanceof GetCredentialCancellationException;
-                    call.reject("Google sign-in did not finish.", isCancelled ? "CANCELLED" : "FAILED");
+                    call.reject(String.valueOf(error.getMessage()), isCancelled ? "CANCELLED" : "FAILED");
                 }
             });
     }

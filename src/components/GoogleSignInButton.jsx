@@ -42,16 +42,17 @@ export default function GoogleSignInButton(props) {
 // Google blocks its web button inside apps, so the Android app opens the phone's own account picker.
 function NativeButton({ onCredential, disabled }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // Google also says "cancelled" when it refuses the login, so that is never hidden
+  const [problem, setProblem] = useState(null);
 
   const signIn = async () => {
     setIsOpen(true);
-    setFailed(false);
+    setProblem(null);
     try {
       const { credential } = await NativeSignIn.signIn({ clientId: CLIENT_ID });
       onCredential(credential);
     } catch (err) {
-      if (err.code !== 'CANCELLED') setFailed(true);
+      setProblem({ isCancelled: err.code === 'CANCELLED', reason: err.message });
     } finally {
       setIsOpen(false);
     }
@@ -73,10 +74,15 @@ function NativeButton({ onCredential, disabled }) {
         </svg>
         Continue with Google
       </button>
-      {failed && (
-        <p role="alert" className="text-center text-sm text-slate-600 dark:text-slate-300">
-          Google sign-in did not open. Check that a Google account is added to this phone, or use your password.
-        </p>
+      {problem && (
+        <div role="alert" className="space-y-1 text-center text-sm text-slate-700 dark:text-slate-200">
+          <p>
+            {problem.isCancelled
+              ? 'Google login closed before it finished. Try again.'
+              : 'Google login did not work. Check that a Google account is added to this phone and that Google Play services is up to date.'}
+          </p>
+          {problem.reason && <p className="break-words text-xs text-content-muted dark:text-slate-400">Reason: {problem.reason}</p>}
+        </div>
       )}
     </div>
   );

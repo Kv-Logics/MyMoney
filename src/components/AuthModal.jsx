@@ -7,6 +7,8 @@ import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 export default function AuthModal() {
   const { isAuthModalOpen, login } = useApp();
   const [isRegister, setIsRegister] = useState(false);
+  // Google comes first. Empty boxes next to it made people press "Sign In" by mistake.
+  const [usesPassword, setUsesPassword] = useState(!isGoogleSignInAvailable);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -38,6 +40,9 @@ export default function AuthModal() {
         let errMessage = 'Authentication failed';
         if (typeof data.detail === 'string') {
           errMessage = data.detail;
+          if (path === '/auth/login' && res.status === 400 && isGoogleSignInAvailable) {
+            errMessage += '. If you joined with Google, go back and use the Google button.';
+          }
         } else if (Array.isArray(data.detail)) {
           errMessage = data.detail.map(d => d.msg || d.message).join('. ');
         }
@@ -135,18 +140,29 @@ export default function AuthModal() {
           </div>
         )}
 
+        {/* Hidden, not removed: Google draws its button once */}
         {isGoogleSignInAvailable && (
-          <div className="space-y-5">
+          <div className={usesPassword ? 'hidden' : 'space-y-3'}>
+            <p className="text-center text-base font-medium text-slate-700 dark:text-slate-200">Log in with your Google account</p>
             <GoogleSignInButton onCredential={handleGoogleCredential} disabled={isSubmitting} />
-            <div className="flex items-center gap-3 text-xs text-slate-400">
-              <span className="h-px flex-1 bg-slate-200 dark:bg-night-active" />
-              or use your password
-              <span className="h-px flex-1 bg-slate-200 dark:bg-night-active" />
-            </div>
+            {isSubmitting && (
+              <p role="status" className="flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                {slowWarning ? 'Still logging you in. The first time can take a minute.' : 'Logging you in'}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => { setUsesPassword(true); setError(''); }}
+              disabled={isSubmitting}
+              className="min-h-[44px] w-full rounded-xl text-sm font-medium text-slate-600 hover:underline disabled:opacity-60 dark:text-slate-300"
+            >
+              Use email and password
+            </button>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {usesPassword && <form onSubmit={handleSubmit} className="space-y-4">
           {isRegister && (
             <div>
               <label className="block text-xs font-bold text-slate-400 mb-1">Full Name</label>
@@ -217,7 +233,17 @@ export default function AuthModal() {
               Free backend is waking up (takes ~45s on cold start). Please wait...
             </p>
           )}
-        </form>
+          {isGoogleSignInAvailable && (
+            <button
+              type="button"
+              onClick={() => { setUsesPassword(false); setError(''); }}
+              disabled={isSubmitting}
+              className="min-h-[44px] w-full rounded-xl text-sm font-medium text-slate-600 hover:underline disabled:opacity-60 dark:text-slate-300"
+            >
+              Back to Google login
+            </button>
+          )}
+        </form>}
 
         <button
           onClick={handleGuestLogin}
@@ -227,12 +253,14 @@ export default function AuthModal() {
         </button>
 
         <div className="text-center">
-          <button
-            onClick={() => setIsRegister(!isRegister)}
-            className="text-xs text-emerald-600 hover:underline font-semibold"
-          >
-            {isRegister ? 'Already have an account? Sign In' : "Don't have an account? Register"}
-          </button>
+          {usesPassword && (
+            <button
+              onClick={() => setIsRegister(!isRegister)}
+              className="text-xs text-emerald-600 hover:underline font-semibold"
+            >
+              {isRegister ? 'Already have an account? Sign In' : "Don't have an account? Register"}
+            </button>
+          )}
           <a href="https://my-money-avv.vercel.app/privacy" target="_blank" rel="noreferrer" className="mx-auto mt-1 flex min-h-[44px] w-fit items-center px-3 text-xs text-content-muted hover:underline dark:text-slate-400">
             Privacy policy
           </a>
