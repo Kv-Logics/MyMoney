@@ -1,4 +1,5 @@
 import re
+import time
 from datetime import datetime, timedelta
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -12,12 +13,17 @@ from app.auth import (
     end_other_sessions,
     is_session_ended,
     get_current_user,
+    has_just_logged_in,
+    oauth2_scheme,
     generate_api_key,
     hash_api_key
 )
 from app.models import (
     UserRegister,
     UserLogin,
+    LoginStart,
+    PinLogin,
+    PinSet,
     GoogleLogin,
     AdminSetPasswordRequest,
     ChangePasswordRequest,
@@ -35,6 +41,7 @@ from app.google_auth import (
     is_email_authoritative,
     verify_google_credential
 )
+from app.pin import NO_PIN, check_pin, is_easy_pin, new_pin
 from app.utils import serialize_doc, serialize_docs, DEFAULT_PAYMENT_METHODS, log_audit_action
 
 ADMIN_EMAILS = {"keerthivasan.220722@gmail.com", "a.keerthivasan7676@gmail.com"}
@@ -47,18 +54,19 @@ def _assert_admin(current_user):
             detail="Only the system administrator can perform this action."
         )
 
-PRIVATE_USER_FIELDS = {"password", "api_key_hash", "google_id", "sessions_valid_from"}
+PRIVATE_USER_FIELDS = {"password", "api_key_hash", "google_id", "sessions_valid_from", *NO_PIN}
 
 def _public_user(user: dict) -> dict:
     """User record that is safe to send to the client (no credential hashes)."""
     public = {k: v for k, v in user.items() if k not in PRIVATE_USER_FIELDS}
     public["has_password"] = bool(user.get("password"))
+    public["has_pin"] = bool(user.get("pin_hash"))
     public["google_linked"] = bool(user.get("google_id"))
     return serialize_doc(public)
 
 def _session_response(user: dict) -> dict:
     return {
-        "access_token": create_access_token({"email": user["email"]}),
+        "access_token": create_access_token({"email": user["email"], "login_at": int(time.time())}),
         "refresh_token": create_refresh_token({"email": user["email"]}),
         "user": _public_user(user)
     }
@@ -105,6 +113,48 @@ def login(credentials: UserLogin):
         raise HTTPException(status_code=400, detail="Invalid email or password")
     
     return _session_response(user)
+
+def _find_by_email(email: str):
+    return get_collection("users").find_one({"email": {"$regex": f"^{re.escape(email.strip().lower())}$", "$options": "i"}})
+
+@router.post("/login-method")
+def login_method(payload: LoginStart):
+    """What to ask for after the email."""
+    user = _find_by_email(payload.email)
+    if not user:
+        return {"method": "new"}
+    if user.get("pin_hash"):
+        return {"method": "pin", "has_password": bool(user.get("password"))}
+    return {"method": "password" if user.get("password") else "google"}
+
+@router.post("/pin-login")
+def pin_login(payload: PinLogin):
+    user = _find_by_email(payload.email)
+    if not user or not user.get("pin_hash"):
+        raise HTTPException(status_code=400, detail="This account has no PIN. Log in another way.")
+    check_pin(get_collection("users"), user, payload.pin)
+    return _session_response(user)
+
+@router.post("/pin")
+def set_pin(payload: PinSet, token: str = Depends(oauth2_scheme), current_user: dict = Depends(get_current_user)):
+    users_col = get_collection("users")
+    user = users_col.find_one({"_id": ObjectId(current_user["id"])})
+    if not has_just_logged_in(token):
+        if user.get("pin_hash"):
+            check_pin(users_col, user, payload.current or "")
+        elif not verify_password(payload.current or "", user.get("password") or ""):
+            raise HTTPException(status_code=400, detail="That password is not right.")
+    if is_easy_pin(payload.pin):
+        raise HTTPException(status_code=400, detail="That PIN is too easy to guess. Pick another one.")
+    users_col.update_one({"_id": user["_id"]}, {"$set": new_pin(payload.pin)})
+    log_audit_action(user_id=current_user["id"], user_name=current_user["name"], action="set_pin", details="Login PIN was set.")
+    return {"has_pin": True}
+
+@router.delete("/pin")
+def remove_pin(current_user: dict = Depends(get_current_user)):
+    get_collection("users").update_one({"_id": ObjectId(current_user["id"])}, {"$set": NO_PIN})
+    log_audit_action(user_id=current_user["id"], user_name=current_user["name"], action="remove_pin", details="Login PIN was removed.")
+    return {"has_pin": False}
 
 def _google_claims(credential: str) -> dict:
     try:
@@ -214,7 +264,8 @@ def get_me(current_user: dict = Depends(get_current_user)):
         "theme": current_user.get("theme", "light"),
         "language": current_user.get("language", "en"),
         "timezone": current_user.get("timezone", "UTC"),
-        "has_app": bool(current_user.get("has_app"))
+        "has_app": bool(current_user.get("has_app")),
+        "has_pin": bool(current_user.get("pin_hash"))
     }
 
 @router.put("/settings")
@@ -238,7 +289,7 @@ def change_password(payload: ChangePasswordRequest, current_user: dict = Depends
         raise HTTPException(status_code=400, detail="Incorrect old password")
         
     hashed = hash_password(payload.new_password)
-    users_col.update_one({"_id": ObjectId(current_user["id"])}, {"$set": {"password": hashed, **end_other_sessions()}})
+    users_col.update_one({"_id": ObjectId(current_user["id"])}, {"$set": {"password": hashed, **NO_PIN, **end_other_sessions()}})
     
     log_audit_action(
         user_id=current_user["id"],
@@ -401,7 +452,7 @@ def admin_set_password(payload: AdminSetPasswordRequest, current_user: dict = De
     
     existing_user = users_col.find_one({"email": {"$regex": f"^{re.escape(target_email)}$", "$options": "i"}})
     if existing_user:
-        users_col.update_one({"_id": existing_user["_id"]}, {"$set": {"password": hashed, "email": target_email, **end_other_sessions()}})
+        users_col.update_one({"_id": existing_user["_id"]}, {"$set": {"password": hashed, "email": target_email, **NO_PIN, **end_other_sessions()}})
         log_audit_action(
             user_id=current_user["id"],
             user_name=current_user["name"],

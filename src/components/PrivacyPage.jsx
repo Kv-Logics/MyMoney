@@ -4,7 +4,7 @@ const CONTACT = 'keerthivasan.220722@gmail.com';
 
 const SECTIONS = [
   ['What we store', [
-    'Your name and email address, and a scrambled copy of your password if you set one.',
+    'Your name and email address, and a scrambled copy of your password and PIN if you set them.',
     'If you sign in with Google: your name, email address and Google account ID. We never see your Google password, and we do not ask for access to your Gmail, contacts or files.',
     'What you enter: expenses, budgets, savings goals, pocket money, profit, tasks, categories and settings.',
     'A log of actions in your account, how often you use the AI features, and your notification details if you turn on reminders.'

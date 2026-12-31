@@ -22,6 +22,10 @@ def _compare(have, op, want, spec):
         return have not in want
     if have is None:
         return False
+    if op == "$gt":
+        return have > want
+    if op == "$lt":
+        return have < want
     if op == "$gte":
         return have >= want
     if op == "$lte":
@@ -102,7 +106,9 @@ class MemoryCollection:
         doc = next((d for d in self.docs if matches(d, query)), None)
         if doc is None:
             return self.insert_one({**query, **update["$set"]}) if upsert else Result()
-        doc.update(copy.deepcopy(update["$set"]))
+        doc.update(copy.deepcopy(update.get("$set", {})))
+        for field, by in update.get("$inc", {}).items():
+            doc[field] = doc.get(field, 0) + by
         return Result(count=1)
 
     def update_many(self, query, update):

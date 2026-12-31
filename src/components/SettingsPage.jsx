@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { isAppUi } from '../api';
 import GoogleSignInButton, { isGoogleSignInAvailable } from './GoogleSignInButton';
 import { AppUpdateSettings } from './app/AppUpdateNotice';
+import PinSettings from './PinSettings';
 import ReminderSettings from './app/ReminderSettings';
 import { Key, Shield, Bell, Send, Copy, Check, Trash2, Sparkles, Terminal, ArrowUpCircle, Download, RefreshCw } from 'lucide-react';
 import { App } from '@capacitor/app';
@@ -409,6 +410,8 @@ export default function SettingsPage() {
 
         {/* Right Column */}
         <div className="space-y-6">
+          <PinSettings />
+
           {/* Change password */}
           <section className="app-card">
             <header className="pb-4 mb-4 border-b border-border-subtle dark:border-night-line">
@@ -416,7 +419,7 @@ export default function SettingsPage() {
                 <Key className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                 <span>Change account password</span>
               </h3>
-              <p className="section-description">Rotate your sign-in password. You will stay signed in.</p>
+              <p className="section-description">You will stay signed in. If you use a PIN, you set a new one after this.</p>
             </header>
 
             <div className="space-y-3">

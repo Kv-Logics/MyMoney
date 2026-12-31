@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, EmailStr, field_validator
-from typing import Optional, List, Dict, Any, Literal
+from typing import Annotated, Optional, List, Dict, Any, Literal
 from datetime import datetime
 
 # User schemas
@@ -11,6 +11,20 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: str
     password: str
+
+class LoginStart(BaseModel):
+    email: str
+
+Pin = Annotated[str, Field(pattern="^[0-9]{6}$")]
+
+class PinLogin(BaseModel):
+    email: str
+    pin: Pin
+
+class PinSet(BaseModel):
+    pin: Pin
+    # The PIN or password in use now. Not needed just after logging in.
+    current: Optional[str] = Field(None, max_length=200)
 
 class GoogleLogin(BaseModel):
     credential: str = Field(..., min_length=1, max_length=8192)
@@ -39,6 +53,7 @@ class UserResponse(BaseModel):
     language: str = "en"
     timezone: str = "UTC"
     has_app: bool = False
+    has_pin: bool = False
 
 class APIKeyGenerateRequest(BaseModel):
     name: Optional[str] = "ChatGPT Key"

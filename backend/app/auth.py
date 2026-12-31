@@ -55,6 +55,17 @@ def create_access_token(data: dict, expires_delta: timedelta = None) -> str:
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
     return encoded_jwt
 
+# How long after logging in a person can set a PIN without proving who they are again
+JUST_LOGGED_IN = 10 * 60
+
+def has_just_logged_in(token: str) -> bool:
+    """False for renewed sessions and API keys."""
+    try:
+        claims = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    except jwt.PyJWTError:
+        return False
+    return claims.get("type") == "access" and time.time() - claims.get("login_at", 0) < JUST_LOGGED_IN
+
 def create_refresh_token(data: dict) -> str:
     to_encode = data.copy()
     now = datetime.utcnow()
