@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AppUpdatePlugin.class);
         registerPlugin(GoogleSignInPlugin.class);
+        registerPlugin(OpeningScreenPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Prevent app header from merging into status bar, notch, or notification panel

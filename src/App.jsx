@@ -40,7 +40,8 @@ import { isAppUi } from './api';
 import { initCapacitor, updateNativeStatusBar } from './native/capacitor';
 
 function MainContent() {
-  const { activeTab, setActiveTab, activeOwner, isMobileMenuOpen, setIsMobileMenuOpen, theme, appState } = useApp();
+  const { activeTab, setActiveTab, activeOwner, isMobileMenuOpen, setIsMobileMenuOpen, theme } = useApp();
+  const [isCovered, setIsCovered] = useState(isAppUi);
   useUpdateWatcher();
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [expenseModalData, setExpenseModalData] = useState(null);
@@ -102,8 +103,8 @@ function MainContent() {
   }, [activeTab]);
 
   useEffect(() => {
-    updateNativeStatusBar(theme, appState !== 'READY');
-  }, [theme, appState]);
+    updateNativeStatusBar(theme, isCovered);
+  }, [theme, isCovered]);
 
   const handleOpenExpenseModal = (data = null) => {
     setExpenseModalData(data);
@@ -132,7 +133,7 @@ function MainContent() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-night transition-colors duration-200">
-      {isAppUi ? <AppOpening /> : (
+      {isAppUi ? <AppOpening onCoverChange={setIsCovered} /> : (
         <>
           {/* Server Wakeup Particle Loading Animation */}
           <ServerWakeupOverlay />

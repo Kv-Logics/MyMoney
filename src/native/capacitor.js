@@ -1,18 +1,40 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export const isNative = Capacitor.isNativePlatform();
+
+const OpeningScreen = registerPlugin('OpeningScreen');
+// Same as SplashScreen.launchFadeOutDuration in capacitor.config.json
+const SPLASH_FADE = 150;
+
+/** How far the page's centre sits from the screen's centre, where Android draws the logo. */
+export async function logoOffset() {
+  if (!isNative) return 0;
+  try {
+    return (await OpeningScreen.logoOffset()).y;
+  } catch {
+    return 0;
+  }
+}
+
+/** Fades Android's opening screen out and resolves when it is gone. */
+export async function hideSplash() {
+  if (!isNative) return;
+  try {
+    const { SplashScreen } = await import('@capacitor/splash-screen');
+    await SplashScreen.hide();
+    await new Promise((resolve) => setTimeout(resolve, SPLASH_FADE));
+  } catch (err) {
+    console.warn('Opening screen note:', err);
+  }
+}
 
 export async function initCapacitor({ onBackPress }) {
   if (!isNative) return;
 
   try {
-    const { SplashScreen } = await import('@capacitor/splash-screen');
     const { App } = await import('@capacitor/app');
 
-    // 1. Hide splash screen smoothly
-    await SplashScreen.hide();
-
-    // 2. Hardware Back button handling
+    // Hardware Back button handling
     App.removeAllListeners();
     App.addListener('backButton', ({ canGoBack }) => {
       if (onBackPress && typeof onBackPress === 'function') {

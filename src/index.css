@@ -237,10 +237,19 @@ select:-webkit-autofill {
   .items-end > .glass-modal, .sheet { animation: sheet-up 0.36s cubic-bezier(0.32, 0.72, 0, 1); }
 }
 
-/* App opening screen: a short bar that slides until the data is in */
-@keyframes opening-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-.opening-track { @apply block h-1 w-32 overflow-hidden rounded-full bg-white/20; }
-.opening-track > span { @apply block h-full w-2/5 rounded-full bg-forest-mint; animation: opening-slide 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+/* App opening screen: the logo's coin hops, then the green lifts off the home screen.
+   Times are shared with AppOpening.jsx. */
+@keyframes coin-hop {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  30% { transform: translateY(-46px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+  60% { transform: translateY(0) scale(1.14, 0.84); animation-timing-function: ease-out; }
+  78%, 100% { transform: translateY(0); }
+}
+.coin-hop { transform-box: fill-box; transform-origin: bottom; animation: coin-hop 700ms infinite; }
+@keyframes opening-lift { to { transform: translateY(-100%); } }
+.opening-lift { pointer-events: none; animation: opening-lift 420ms cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+/* The page is ready underneath; only the charts wait until they can be seen */
+.is-opening .bar-up, .is-opening .bar-right, .is-opening .arc-draw, .is-opening .glass-modal { animation-play-state: paused; }
 
 /* Finger tap in the download page's phone */
 @keyframes demo-tap {
