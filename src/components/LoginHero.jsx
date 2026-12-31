@@ -11,9 +11,9 @@ const DAY = [
 export function LoginLogo({ isBusy }) {
   return (
     <svg viewBox="150 100 212 256" className="h-20 w-20 overflow-visible lg:h-28 lg:w-28" aria-hidden="true">
-      <path className="login-draw" pathLength="1" d="M187.4 324.2V219.4L256 288L324.6 219.4V324.2" fill="none" stroke="#4ade9f" strokeWidth="38.7" strokeLinecap="round" strokeLinejoin="round" />
+      <path className="login-draw" pathLength="1" d="M181.1 322.1V208.6L256 276L330.9 208.6V322.1" fill="none" stroke="#ffffff" strokeWidth="46.2" strokeLinecap="round" strokeLinejoin="round" />
       <g className="login-coin">
-        <circle className={isBusy ? 'coin-hop' : ''} cx="256" cy="194" r="25" fill="#ffc94d" />
+        <circle className={isBusy ? 'coin-hop' : ''} cx="256" cy="196" r="28.7" fill="#ffc94d" />
       </g>
     </svg>
   );

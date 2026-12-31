@@ -86,8 +86,8 @@ export default function AppOpening({ onCoverChange }) {
         className="absolute left-1/2 top-1/2 -ml-36 -mt-36 h-72 w-72"
         style={{ transform: `translateY(${offset}px)` }}
       >
-        <path d="M187.4 324.2V219.4L256 288L324.6 219.4V324.2" fill="none" stroke="#4ade9f" strokeWidth="38.7" strokeLinecap="round" strokeLinejoin="round" />
-        <circle className={phase === 'hopping' && !appError ? 'coin-hop' : ''} cx="256" cy="194" r="25" fill="#ffc94d" />
+        <path d="M181.1 322.1V208.6L256 276L330.9 208.6V322.1" fill="none" stroke="#ffffff" strokeWidth="46.2" strokeLinecap="round" strokeLinejoin="round" />
+        <circle className={phase === 'hopping' && !appError ? 'coin-hop' : ''} cx="256" cy="196" r="28.7" fill="#ffc94d" />
       </svg>
       <div className="absolute inset-x-6 top-1/2 mt-20 flex flex-col items-center text-center" role="status">
         {isReady ? null : isWaiting ? (

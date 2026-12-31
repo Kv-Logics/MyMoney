@@ -89,7 +89,7 @@ def send_notification_to_user(user: dict, today_str: str) -> bool:
     payload = json.dumps({
         "title": "MyMoney Daily Summary 💰",
         "body": message,
-        "icon": "/assets/favicon.svg"
+        "icon": "/app-icon-512.png"
     })
     
     try:
@@ -227,7 +227,7 @@ def test_push_notification(current_user: dict = Depends(get_current_user)):
     payload = json.dumps({
         "title": "MyMoney Admin Test 🔔",
         "body": f"Push notification delivered successfully from server at {now_str}!",
-        "icon": "/assets/favicon.svg"
+        "icon": "/app-icon-512.png"
     })
 
     try:

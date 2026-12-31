@@ -62,7 +62,7 @@ export function drawMonth(canvas, { monthName, slices, money, showsAmounts, leav
   ].filter(Boolean).join('. ');
   if (notes) write(notes, SIDE, 570 + Math.min(slices.length, SHOWN) * 112, 34, 400, 'rgba(255,255,255,0.7)');
 
-  write('MyMoney', SIDE, HEIGHT - 120, 48, 700, '#4ade9f');
+  write('MyMoney', SIDE, HEIGHT - 120, 48, 700, '#ffffff');
   write(LINK, SIDE, HEIGHT - 68, 32, 400, 'rgba(255,255,255,0.8)');
 }
 

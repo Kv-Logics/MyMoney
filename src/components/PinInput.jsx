@@ -73,9 +73,9 @@ export function PinInput({ label, value, onChange, onComplete, state = 'idle' })
             <path className="pin-half pin-half-left" pathLength="1" d="M160 56H30" />
             <path className="pin-half pin-half-right" pathLength="1" d="M160 56H290" />
           </g>
-          <path className="pin-leg" pathLength="1" d="M122 34V92" />
-          <path className="pin-leg" pathLength="1" d="M198 34V92" />
-          <circle className="pin-land" cx="160" cy="20" r="14" fill="#ffc94d" />
+          <path className="pin-leg" pathLength="1" d="M122 38V95" />
+          <path className="pin-leg" pathLength="1" d="M198 38V95" />
+          <circle className="pin-land" cx="160" cy="31" r="14.5" fill="#ffc94d" />
         </svg>
       ) : (
         <div className="pin-bar flex w-full items-center" aria-hidden="true">

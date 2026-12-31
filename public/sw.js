@@ -3,8 +3,8 @@ self.addEventListener("push", (event) => {
   const title = data.title || "MyMoney";
   const options = {
     body: data.body || "You have a new message.",
-    icon: data.icon || "/assets/favicon.svg",
-    badge: "/assets/favicon.svg",
+    icon: data.icon || "/app-icon-512.png",
+    badge: "/app-icon-512.png",
     vibrate: [100, 50, 100],
     data: {
       url: data.url || "/",
