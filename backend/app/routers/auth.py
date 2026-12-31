@@ -213,7 +213,8 @@ def get_me(current_user: dict = Depends(get_current_user)):
         "currency": current_user.get("currency", "INR"),
         "theme": current_user.get("theme", "light"),
         "language": current_user.get("language", "en"),
-        "timezone": current_user.get("timezone", "UTC")
+        "timezone": current_user.get("timezone", "UTC"),
+        "has_app": bool(current_user.get("has_app"))
     }
 
 @router.put("/settings")

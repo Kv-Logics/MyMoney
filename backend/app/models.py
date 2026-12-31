@@ -38,6 +38,7 @@ class UserResponse(BaseModel):
     theme: str = "light"
     language: str = "en"
     timezone: str = "UTC"
+    has_app: bool = False
 
 class APIKeyGenerateRequest(BaseModel):
     name: Optional[str] = "ChatGPT Key"

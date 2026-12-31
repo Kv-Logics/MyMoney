@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Smartphone, Download, X, ExternalLink } from 'lucide-react';
-import { isNativeApp } from '../api';
+import { API_BASE, fetchWithAuth, isNativeApp } from '../api';
+import { useApp } from '../context/AppContext';
+import { hasDownloadedApp, rememberDownload } from '../appDownload';
 
 const GITHUB_REPO = 'Kv-Logics/MyMoney';
 const DISMISS_KEY = 'mymoney_apk_banner_dismissed';
@@ -8,18 +10,24 @@ const DISMISS_KEY = 'mymoney_apk_banner_dismissed';
 /**
  * Web-only banner that surfaces the latest Android APK release from GitHub
  * so visitors on the website can download the newest build. Hidden inside the
- * native Android app (which has its own in-app auto-updater).
+ * native Android app (which has its own in-app auto-updater), and for people who already
+ * have the app: the server has seen them use it, or they downloaded it in this browser.
  */
 export default function AppDownloadBanner() {
+  const { token, isGuest } = useApp();
   const [release, setRelease] = useState(null);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    if (isNativeApp) return; // native app already has the auto-updater
+    if (isNativeApp || !token || hasDownloadedApp()) return undefined;
     let cancelled = false;
 
     (async () => {
       try {
+        if (!isGuest) {
+          const me = await fetchWithAuth(`${API_BASE}/auth/me`);
+          if (!me.ok || (await me.json()).has_app) return;
+        }
         const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
           headers: { Accept: 'application/vnd.github.v3+json' }
         });
@@ -46,7 +54,7 @@ export default function AppDownloadBanner() {
     })();
 
     return () => { cancelled = true; };
-  }, []);
+  }, [token, isGuest]);
 
   const handleDismiss = () => {
     setDismissed(true);
@@ -85,6 +93,10 @@ export default function AppDownloadBanner() {
             href={release.downloadUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => {
+              rememberDownload();
+              setDismissed(true);
+            }}
             className="btn-primary flex-1 sm:flex-none"
           >
             <Download className="w-4 h-4" />

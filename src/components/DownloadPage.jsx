@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { rememberDownload } from '../appDownload';
 import { Download } from 'lucide-react';
 import PhoneDemo, { PhoneFrame } from './PhoneDemo';
 
@@ -56,7 +57,7 @@ export default function DownloadPage() {
             </p>
             <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:items-center lg:flex-col lg:items-start xl:flex-row xl:items-center">
               {isApple ? <a href="/" className={mainButton}>Open MyMoney</a> : (
-                <a href={APK_URL} className={mainButton}>
+                <a href={APK_URL} onClick={rememberDownload} className={mainButton}>
                   <Download className="h-5 w-5" aria-hidden="true" />
                   {isAndroid ? 'Download again' : 'Download for Android'}
                 </a>

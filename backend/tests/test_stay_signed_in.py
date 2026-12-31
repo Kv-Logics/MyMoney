@@ -53,3 +53,14 @@ def test_changing_the_password_ends_other_devices_only(client):
 
 def test_an_access_token_cannot_renew(client):
     assert renew(client, register(client)["access_token"]).status_code == 401
+
+
+def test_using_the_phone_app_is_remembered(client):
+    token = register(client)["access_token"]
+
+    def has_app(origin):
+        return client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}", "Origin": origin}).json()["has_app"]
+
+    assert has_app("https://my-money-avv.vercel.app") is False
+    assert has_app("https://localhost") is True
+    assert has_app("https://my-money-avv.vercel.app") is True

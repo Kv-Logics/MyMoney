@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, ReceiptText, LogOut, X, Shield, Users, ArrowLeft } from 'lucide-react';
+import { LayoutDashboard, ReceiptText, LogOut, X, Shield, Users, ArrowLeft, Smartphone } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ADMINS, NAV_GROUPS } from '../navigation';
 
@@ -77,6 +77,7 @@ export default function Sidebar() {
             ))}
           </Group>
         )}
+        <Item as="a" href="/download" icon={Smartphone} label="Download the app" />
         {ADMINS.includes(user?.email?.trim().toLowerCase()) && <Item as="a" href="/sadmin" icon={Shield} label="Admin portal" />}
       </nav>
 

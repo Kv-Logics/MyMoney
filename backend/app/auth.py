@@ -6,7 +6,8 @@ import time
 from datetime import datetime, timedelta
 import bcrypt
 import jwt
-from fastapi import Depends, HTTPException, status
+from typing import Optional
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from dotenv import load_dotenv
 from bson import ObjectId
@@ -68,7 +69,10 @@ def end_other_sessions() -> dict:
 def is_session_ended(user: dict, payload: dict) -> bool:
     return payload.get("iat", 0) < user.get("sessions_valid_from", 0)
 
-def get_current_user(token: str = Depends(oauth2_scheme)):
+# The phone app's pages are served from this address, so its requests carry it as their origin
+PHONE_APP_ORIGIN = "https://localhost"
+
+def get_current_user(token: str = Depends(oauth2_scheme), origin: Optional[str] = Header(None)):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -130,6 +134,11 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
 
     if user is None:
         raise credentials_exception
+
+    # Lets the website stop offering the app to people who already use it
+    if origin == PHONE_APP_ORIGIN and not user.get("has_app"):
+        users_collection.update_one({"_id": user["_id"]}, {"$set": {"has_app": True}})
+        user["has_app"] = True
 
     user["_id"] = str(user["_id"])
     user["id"] = user["_id"]
