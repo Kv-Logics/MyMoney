@@ -6,6 +6,7 @@ import { localDateStr, shortDate } from '../pocketMoney';
 import {
   byMostUsed, detailsFor, lastPaymentMethod, matchTitles, pastTitles, toPickerTime, toStoredTime
 } from '../expenseSuggestions';
+import { budgetName, effectOf } from '../budget';
 import CategoryIcon from './CategoryIcon';
 import { Switch } from './app/ReminderSettings';
 
@@ -38,7 +39,7 @@ export default function ExpenseModal({ isOpen, onClose, initialData = null }) {
 }
 
 function ExpenseForm({ expense, start, onClose }) {
-  const { categories, paymentMethods, expenses, saveExpense, deleteExpense, isGuest, settings, showConfirm } = useApp();
+  const { categories, paymentMethods, expenses, saveExpense, deleteExpense, isGuest, settings, showConfirm, budgets } = useApp();
   const editingId = expense?.id || expense?._id;
   const today = localDateStr();
   const yesterday = dayBefore();
@@ -72,6 +73,15 @@ function ExpenseForm({ expense, start, onClose }) {
   const [showDetails, setShowDetails] = useState(Boolean(expense?.location || expense?.notes || expense?.description));
   const [repeats, setRepeats] = useState(Boolean(expense?.repeats));
   const [error, setError] = useState('');
+
+  // What this expense leaves in its budget, before it is saved
+  const effect = useMemo(() => {
+    const value = parseFloat(amount);
+    if (!(value > 0) || !category || !date) return null;
+    const others = expenses.filter((e) => (e.id || e._id) !== editingId);
+    return effectOf({ ...expense, amount: value, category, date, repeats }, budgets, others);
+  }, [amount, category, date, repeats, budgets, expenses, expense, editingId]);
+  const plain = (value) => `${settings.currency}${Math.abs(value).toLocaleString()}`;
 
   const suggestions = expense ? [] : matchTitles(past, title);
   const locations = useMemo(() => [...new Set(expenses.map((e) => e.location).filter(Boolean))], [expenses]);
@@ -321,6 +331,13 @@ function ExpenseForm({ expense, start, onClose }) {
           </div>
 
           <div className="sticky bottom-[calc(-1*max(1.25rem,env(safe-area-inset-bottom)))] -mx-5 sm:-mx-6 px-5 sm:px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2 bg-white dark:bg-night-raised border-t border-slate-100 dark:border-night-line">
+            {effect && !error && (
+              <p aria-live="polite" className={`text-sm font-medium tabular-nums ${effect.free < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'}`}>
+                {effect.free < 0
+                  ? `This goes ${plain(effect.free)} over your budget for ${budgetName(effect.budget)} ${effect.periodName}${effect.coming > 0 ? ', counting what is still to come' : ''}.`
+                  : `Leaves ${plain(effect.free)} for ${budgetName(effect.budget)} ${effect.periodName}${effect.coming > 0 ? ', after what is still to come' : ''}.`}
+              </p>
+            )}
             {error && <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
             <button type="submit" className="btn-primary w-full">
               {expense ? 'Save changes' : 'Add expense'}

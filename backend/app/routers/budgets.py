@@ -1,9 +1,9 @@
-from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from app.database import get_collection
 from app.auth import get_current_user
 from app.models import BudgetCreate
+from app.services.budget import save_budget
 from app.utils import serialize_doc, serialize_docs, verify_sharing_access
 
 router = APIRouter(prefix="/api/budgets", tags=["Budgets"])
@@ -28,35 +28,7 @@ def get_budgets(owner_email: Optional[str] = None, current_user: dict = Depends(
 
 @router.post("")
 def create_or_update_budget(budget: BudgetCreate, current_user: dict = Depends(get_current_user)):
-    budgets_col = get_collection("budgets")
-    
-    period = budget.period or ("weekly" if "allowance" in budget.category.lower() or "pocket" in budget.category.lower() else "monthly")
-    existing = budgets_col.find_one({"user_id": current_user["id"], "category": budget.category})
-    if existing:
-        update_doc = {
-            "amount": budget.amount,
-            "period": period,
-            "reset_day": budget.reset_day or existing.get("reset_day", "Monday"),
-            "updated_at": datetime.utcnow()
-        }
-        budgets_col.update_one(
-            {"_id": existing["_id"]},
-            {"$set": update_doc}
-        )
-        updated = budgets_col.find_one({"_id": existing["_id"]})
-        return serialize_doc(updated)
-    else:
-        new_budget = {
-            "user_id": current_user["id"],
-            "category": budget.category,
-            "amount": budget.amount,
-            "period": period,
-            "reset_day": budget.reset_day or "Monday",
-            "created_at": datetime.utcnow()
-        }
-        res = budgets_col.insert_one(new_budget)
-        new_budget["_id"] = res.inserted_id
-        return serialize_doc(new_budget)
+    return serialize_doc(save_budget(current_user["id"], budget))
 
 @router.delete("/{budget_id}")
 def delete_budget(budget_id: str, current_user: dict = Depends(get_current_user)):

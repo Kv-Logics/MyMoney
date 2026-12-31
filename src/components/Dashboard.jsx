@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { API_BASE, fetchWithAuth } from '../api';
+import { budgetStatus } from '../budget';
 import AppDownloadBanner from './AppDownloadBanner';
 import CategoryIcon, { categoryStyle } from './CategoryIcon';
 import AnimatedAmount from './AnimatedAmount';
@@ -102,14 +103,9 @@ export default function Dashboard({ onOpenPocketMoneyModal, onOpenPocketMoneyHis
   const rentExpensesList = expenses.filter(e => e.category && e.category.toLowerCase() === 'rent' && e.date && e.date.startsWith(currentMonthStr));
   const rentTotal = rentExpensesList.reduce((sum, e) => sum + (e.amount || 0), 0);
 
-  const allCurrentMonthExpenses = expenses.filter(e => e.date && e.date.startsWith(currentMonthStr));
-  const totalAllMonthSpent = allCurrentMonthExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
-
   const overallBudget = budgets.find(b => b.category === 'Overall');
-  const budgetAmount = overallBudget ? overallBudget.amount : 0;
-  const remainingBudget = budgetAmount - totalAllMonthSpent;
-  const isOverBudget = overallBudget && remainingBudget < 0;
-  const budgetUsedPct = overallBudget ? Math.round((totalAllMonthSpent / (budgetAmount || 1)) * 100) : 0;
+  const budget = overallBudget && budgetStatus(overallBudget, expenses);
+  const plain = (value) => `${settings.currency}${Math.abs(value).toLocaleString()}`;
 
   const dayOfWeek = (d.getDay() + 6) % 7; // 0 = Mon, 6 = Sun
   const mondayDate = new Date(d);
@@ -291,9 +287,9 @@ export default function Dashboard({ onOpenPocketMoneyModal, onOpenPocketMoneyHis
                 <h3 className="text-[2.5rem] lg:text-2xl leading-none font-bold tracking-tight tabular-nums mt-2">
                   <AnimatedAmount id="month" value={monthTotal} prefix={settings.currency} />
                 </h3>
-                {overallBudget && (
+                {budget && (
                   <p className="text-xs text-white/70 mt-2 tabular-nums">
-                    {isOverBudget ? 'Over' : `${budgetUsedPct}% of`} your {settings.currency}{budgetAmount.toLocaleString()} budget
+                    {plain(budget.left)} {budget.isOver ? 'over' : 'left of'} your {plain(budget.limit)} {budget.periodName}
                   </p>
                 )}
               </div>
@@ -352,27 +348,27 @@ export default function Dashboard({ onOpenPocketMoneyModal, onOpenPocketMoneyHis
               <div className="app-card stat-card !p-3 sm:!p-5 flex flex-col justify-between gap-2 sm:gap-3">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-[11px] sm:text-xs font-medium text-content-muted dark:text-slate-400">
-                    {overallBudget ? 'Budget left' : 'Rent'}
+                    {budget ? (budget.isOver ? 'Over budget' : 'Budget left') : 'Rent'}
                   </span>
-                  <div className={`icon-chip w-7 h-7 shrink-0 ${overallBudget && isOverBudget ? 'bg-rose-600 text-white' : 'bg-[#7c5cd6] text-white'}`}>
-                    {overallBudget ? <Target className="w-3.5 h-3.5" /> : <Home className="w-3.5 h-3.5" />}
+                  <div className={`icon-chip w-7 h-7 shrink-0 ${budget?.isOver ? 'bg-rose-600 text-white' : 'bg-[#7c5cd6] text-white'}`}>
+                    {budget ? <Target className="w-3.5 h-3.5" /> : <Home className="w-3.5 h-3.5" />}
                   </div>
                 </div>
                 <div>
-                  <h3 className={`text-lg sm:text-2xl font-semibold tracking-tight tabular-nums ${overallBudget && isOverBudget ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
-                    {overallBudget
-                      ? (isOverBudget ? `-${settings.currency}${Math.abs(remainingBudget).toLocaleString()}` : `${settings.currency}${remainingBudget.toLocaleString()}`)
+                  <h3 className={`text-lg sm:text-2xl font-semibold tracking-tight tabular-nums ${budget?.isOver ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
+                    {budget
+                      ? plain(budget.left)
                       : `${settings.currency}${rentTotal.toLocaleString()}`}
                   </h3>
-                  {overallBudget ? (
+                  {budget ? (
                     <div className="mt-2">
                       <div className="h-1 w-full rounded-full bg-slate-100 dark:bg-night-control overflow-hidden">
                         <div
-                          className={`bar-right h-full rounded-full transition-all duration-500 ease-out ${isOverBudget ? 'bg-rose-500' : budgetUsedPct > 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                          style={{ width: `${Math.min(100, budgetUsedPct)}%` }}
+                          className={`bar-right h-full rounded-full transition-all duration-500 ease-out ${budget.isOver ? 'bg-rose-500' : budget.isTight ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                          style={{ width: `${Math.min(100, budget.percent)}%` }}
                         ></div>
                       </div>
-                      <p className="text-[11px] sm:text-xs text-content-muted dark:text-slate-500 mt-1.5 tabular-nums">{Math.round(budgetUsedPct)}% used</p>
+                      <p className="text-[11px] sm:text-xs text-content-muted dark:text-slate-500 mt-1.5 tabular-nums">{budget.perDay > 0 && budget.daysLeft > 1 ? `About ${plain(budget.perDay)} a day` : `${budget.percent}% used`}</p>
                     </div>
                   ) : (
                     <p className="text-[11px] sm:text-xs text-content-muted dark:text-slate-500 mt-1">Monthly</p>

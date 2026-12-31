@@ -56,10 +56,15 @@ const put = (list, saved) => (list.some((e) => idOf(e) === saved.id)
   : [saved, ...list]);
 
 // The app opens on this copy, so it follows every change to the server's list
-export function updateCache(change) {
-  const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-  if (cache) localStorage.setItem(CACHE_KEY, JSON.stringify({ ...cache, expenses: change(cache.expenses || []) }));
+const readCache = () => JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+
+// Replaces some of the saved records, so the next opening starts with them
+export function saveToCache(fields) {
+  const cache = readCache();
+  if (cache) localStorage.setItem(CACHE_KEY, JSON.stringify({ ...cache, ...fields }));
 }
+
+export const updateCache = (change) => saveToCache({ expenses: change(readCache()?.expenses || []) });
 
 function send(id, { type, body }) {
   if (type === 'delete') return fetchWithAuth(`${API_BASE}/expenses/${id}`, { method: 'DELETE' });

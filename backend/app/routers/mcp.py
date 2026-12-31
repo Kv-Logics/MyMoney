@@ -15,7 +15,8 @@ from app.database import get_collection
 from app.auth import JWT_SECRET, JWT_ALGORITHM, hash_api_key, API_KEY_PREFIX
 from app.utils import serialize_doc, serialize_docs
 from app.profit_tracker.service import profit_service
-from app.models import PocketMoneyCreate
+from app.models import BudgetCreate, PocketMoneyCreate
+from app.services.budget import save_budget, with_spending
 from app.routers.pocket_money import compute_pocket_money_summary
 
 router = APIRouter(tags=["MCP Server"])
@@ -226,20 +227,21 @@ MCP_TOOLS = [
     },
     {
         "name": "list_budgets",
-        "description": "List monthly category and overall budget limits.",
+        "description": "List budgets with the limit, what is spent and what is left this month or week. The Overall budget leaves rent out. Use these figures as they are.",
         "inputSchema": { "type": "object", "properties": {} },
         "securitySchemes": [{ "type": "oauth2", "scopes": ["budgets:read"] }],
         "annotations": { "readOnlyHint": True }
     },
     {
         "name": "create_or_update_budget",
-        "description": "Set or update monthly category or overall budget limit.",
+        "description": "Set or change a budget limit, for one category or for Overall (everything except rent). Returns what is spent and left.",
         "inputSchema": {
             "type": "object",
             "required": ["category", "amount"],
             "properties": {
                 "category": { "type": "string" },
-                "amount": { "type": "number" }
+                "amount": { "type": "number", "exclusiveMinimum": 0 },
+                "period": { "type": "string", "enum": ["monthly", "weekly"], "description": "Leave out to keep what the budget already has" }
             }
         },
         "securitySchemes": [{ "type": "oauth2", "scopes": ["budgets:write"] }],
@@ -712,23 +714,12 @@ def execute_mcp_tool(name: str, args: dict, user: dict) -> Any:
     if name == "list_budgets":
         budgets_col = get_collection("budgets")
         budgets = list(budgets_col.find({"user_id": user_id}))
-        return serialize_docs(budgets)
+        return serialize_docs(with_spending(budgets, user_id))
 
     # 8. create_or_update_budget
     if name == "create_or_update_budget":
-        budgets_col = get_collection("budgets")
-        category = args.get("category", "Overall")
-        amount = float(args.get("amount", 0))
-        existing = budgets_col.find_one({"user_id": user_id, "category": category})
-        if existing:
-            budgets_col.update_one({"_id": existing["_id"]}, {"$set": {"amount": amount, "updated_at": datetime.utcnow()}})
-            updated = budgets_col.find_one({"_id": existing["_id"]})
-            return serialize_doc(updated)
-        else:
-            new_b = {"user_id": user_id, "category": category, "amount": amount, "created_at": datetime.utcnow()}
-            res = budgets_col.insert_one(new_b)
-            new_b["_id"] = res.inserted_id
-            return serialize_doc(new_b)
+        budget = BudgetCreate(category=args.get("category") or "Overall", amount=args.get("amount") or 0, period=args.get("period"))
+        return serialize_doc(with_spending([save_budget(user_id, budget)], user_id)[0])
 
     # 8b. manage_allowance
     if name == "manage_allowance":

@@ -3,6 +3,7 @@ import { Clock, Share2, TrendingUp, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { categoriesOf, summariseHome } from '../../homeSummary';
 import { isRent, shiftMonth, sumOf } from '../../expenseDays';
+import { OVERALL, budgetStatus } from '../../budget';
 import AnimatedAmount from '../AnimatedAmount';
 import PocketMoneyCard from '../PocketMoneyCard';
 import { AppUpdateNotice } from './AppUpdateNotice';
@@ -18,7 +19,7 @@ const card = 'rounded-card border border-border-subtle bg-white dark:border-nigh
 const dayName = (date, options) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, options);
 
 // This month's spending, with the last seven days as bars. Tapping a bar opens that day.
-function MonthCard({ home, money, currency, isSyncing, picked, onPick }) {
+function MonthCard({ home, budget, money, currency, isSyncing, picked, onPick }) {
   const highest = Math.max(1, ...home.days.map((d) => d.total));
 
   return (
@@ -30,6 +31,13 @@ function MonthCard({ home, money, currency, isSyncing, picked, onPick }) {
       <p className="mt-1 break-words text-5xl font-semibold leading-tight tracking-tight tabular-nums">
         <AnimatedAmount id="app-month" value={home.spent} prefix={currency} />
       </p>
+      {budget && (
+        <p className={`mt-1 text-base tabular-nums ${budget.free < 0 ? 'text-forest-amber' : 'text-white/80'}`}>
+          {budget.isOver
+            ? `${money(-budget.left)} over your budget ${budget.periodName}`
+            : `${money(budget.left)} left ${budget.periodName}${budget.perDay > 0 && budget.daysLeft > 1 ? `, about ${money(budget.perDay)} a day` : ''}`}
+        </p>
+      )}
       <div className="-mx-1 mt-4 flex">
         {home.days.map((d, i) => {
           const isToday = d.date === home.today;
@@ -136,11 +144,12 @@ function Categories({ expenses, thisMonth, money, onOpenExpense, onShare }) {
 }
 
 export default function AppHome({ onOpenExpense, onOpenPocketMoneyModal, onOpenPocketMoneyHistory, backHandler }) {
-  const { user, expenses, settings, isSyncing } = useApp();
+  const { user, expenses, budgets, settings, isSyncing } = useApp();
   const [picked, setPicked] = useState(null);
   const [sharing, setSharing] = useState(null);
   const firstName = user?.name?.trim().split(/\s+/)[0];
   const home = summariseHome(expenses);
+  const overall = budgets.find((b) => b.category === OVERALL);
   const money = (value) => `${settings.currency}${Number(value || 0).toLocaleString()}`;
 
   // The phone's back button closes the share sheet before leaving the app
@@ -162,7 +171,7 @@ export default function AppHome({ onOpenExpense, onOpenPocketMoneyModal, onOpenP
       </header>
       <AppUpdateNotice />
       <MonthCard
-        home={home} money={money} currency={settings.currency} isSyncing={isSyncing}
+        home={home} budget={overall && budgetStatus(overall, expenses)} money={money} currency={settings.currency} isSyncing={isSyncing}
         picked={picked} onPick={(date) => setPicked(date === picked ? null : date)}
       />
       {picked && <DayCard date={picked} today={home.today} expenses={expenses} money={money} onOpenExpense={onOpenExpense} onClose={() => setPicked(null)} />}

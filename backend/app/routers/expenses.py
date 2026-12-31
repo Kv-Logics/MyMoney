@@ -10,74 +10,33 @@ from app.auth import get_current_user
 from app.models import ExpenseCreate, ExpenseUpdate, ExtractionResponse, VoiceAgentRequest, VoiceAgentResponse
 from app.utils import serialize_doc, serialize_docs, log_audit_action, verify_sharing_access
 from app.services.llm_extractor import call_gemini_vision, process_voice_narration
+from app.services.budget import OVERALL, with_spending
 from app.services.repeating import add_due_expenses, mark_repeating, set_repeat
 
 router = APIRouter(prefix="/api/expenses", tags=["Expenses"])
 
 def check_budget_thresholds(user_id: str, email: str, category: str, added_amount: float):
-    budgets_col = get_collection("budgets")
-    expenses_col = get_collection("expenses")
-    notify_col = get_collection("notifications")
-    
-    now = datetime.now()
-    start_of_month = datetime(now.year, now.month, 1).strftime("%Y-%m-%d")
-    
-    def get_monthly_spent(filter_query):
-        pipeline = [
-            {"$match": filter_query},
-            {"$group": {"_id": None, "total": {"$sum": "$amount"}}}
-        ]
-        res = list(expenses_col.aggregate(pipeline))
-        return res[0]["total"] if res else 0.0
-
-    # 1. Check Category Budget
-    cat_budget = budgets_col.find_one({"user_id": user_id, "category": category})
-    if cat_budget:
-        spent = get_monthly_spent({
-            "user_id": user_id,
-            "category": category,
-            "date": {"$gte": start_of_month}
+    """Notes when an expense takes a budget past a mark. Same figures as the budget screen."""
+    names = {category.strip().lower(), OVERALL.lower()}
+    budgets = [b for b in get_collection("budgets").find({"user_id": user_id}) if b["category"].strip().lower() in names]
+    is_rent = category.strip().lower() == "rent"
+    for budget in with_spending(budgets, user_id):
+        is_overall = budget["category"].strip().lower() == OVERALL.lower()
+        if is_overall and is_rent:
+            continue
+        before = budget["spent"] - added_amount
+        reached = next((p for p in (100, 90, 75, 50) if before < budget["amount"] * p / 100 <= budget["spent"]), None)
+        if reached is None:
+            continue
+        name = "overall" if is_overall else budget["category"]
+        get_collection("notifications").insert_one({
+            "user_email": email,
+            "title": "Overall Budget Alert" if is_overall else f"Budget Alert - {name}",
+            "message": f"You have used {reached}% of your {budget.get('period') or 'monthly'} {name} budget (Limit: {budget['amount']}).",
+            "type": "budget",
+            "read": False,
+            "created_at": datetime.utcnow()
         })
-        limit = cat_budget["amount"]
-        prev_spent = spent - added_amount
-        
-        for pct in [1.0, 0.9, 0.75, 0.5]:
-            threshold = limit * pct
-            if spent >= threshold and prev_spent < threshold:
-                msg = f"You have reached {int(pct*100)}% of your monthly budget for {category} (Limit: {limit})."
-                notify_col.insert_one({
-                    "user_email": email,
-                    "title": f"Budget Alert - {category}",
-                    "message": msg,
-                    "type": "budget",
-                    "read": False,
-                    "created_at": datetime.utcnow()
-                })
-                break
-                
-    # 2. Check Overall Budget
-    overall_budget = budgets_col.find_one({"user_id": user_id, "category": "Overall"})
-    if overall_budget:
-        spent = get_monthly_spent({
-            "user_id": user_id,
-            "date": {"$gte": start_of_month}
-        })
-        limit = overall_budget["amount"]
-        prev_spent = spent - added_amount
-        
-        for pct in [1.0, 0.9, 0.75, 0.5]:
-            threshold = limit * pct
-            if spent >= threshold and prev_spent < threshold:
-                msg = f"You have reached {int(pct*100)}% of your overall monthly budget (Limit: {limit})."
-                notify_col.insert_one({
-                    "user_email": email,
-                    "title": "Overall Budget Alert",
-                    "message": msg,
-                    "type": "budget",
-                    "read": False,
-                    "created_at": datetime.utcnow()
-                })
-                break
 
 @router.post("/extract", response_model=ExtractionResponse)
 async def extract_from_bill(

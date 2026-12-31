@@ -1,19 +1,12 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { localDateStr } from '../pocketMoney';
-import CategoryIcon from './CategoryIcon';
+import Budgets from './Budgets';
 import { API_BASE, fetchWithAuth } from '../api';
-import { PieChart, Plus, Edit3, Target, PiggyBank, X, Trash2, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { Plus, PiggyBank, X, Trash2, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 
 export default function BudgetsAndSavings() {
-  const { budgets, setBudgets, savingsGoals, setSavingsGoals, categories, expenses, settings, showConfirm } = useApp();
+  const { savingsGoals, setSavingsGoals, settings, showConfirm } = useApp();
   
-  // Budget Modal State
-  const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
-  const [budgetCategory, setBudgetCategory] = useState('Overall');
-  const [budgetAmount, setBudgetAmount] = useState('');
-  const [editingBudgetId, setEditingBudgetId] = useState(null);
-
   // Savings Modal State
   const [isSavingsModalOpen, setIsSavingsModalOpen] = useState(false);
   const [goalTitle, setGoalTitle] = useState('');
@@ -24,75 +17,6 @@ export default function BudgetsAndSavings() {
   const [isContributeModalOpen, setIsContributeModalOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
   const [contributeAmount, setContributeAmount] = useState('');
-
-  // Calculate real current month spending
-  const currentMonth = localDateStr().slice(0, 7); // 'YYYY-MM'
-  const currentMonthExpenses = expenses.filter(e => e.date && e.date.startsWith(currentMonth));
-  const totalMonthSpent = currentMonthExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
-
-  const getCategorySpent = (cat) => {
-    if (cat === 'Overall') return totalMonthSpent;
-    return currentMonthExpenses
-      .filter(e => e.category && e.category.toLowerCase() === cat.toLowerCase())
-      .reduce((sum, e) => sum + (e.amount || 0), 0);
-  };
-
-  const overallBudget = budgets.find(b => b.category === 'Overall');
-  const categoryBudgets = budgets.filter(b => b.category !== 'Overall');
-
-  // Budget Handlers
-  const handleOpenBudgetModal = (existing = null) => {
-    if (existing) {
-      setEditingBudgetId(existing.id || existing._id);
-      setBudgetCategory(existing.category);
-      setBudgetAmount(String(existing.amount));
-    } else {
-      setEditingBudgetId(null);
-      setBudgetCategory('Overall');
-      setBudgetAmount('');
-    }
-    setIsBudgetModalOpen(true);
-  };
-
-  const handleSaveBudget = async (e) => {
-    e.preventDefault();
-    if (!budgetAmount || isNaN(parseFloat(budgetAmount))) return;
-
-    try {
-      const res = await fetchWithAuth(`${API_BASE}/budgets`, {
-        method: 'POST',
-        body: JSON.stringify({ category: budgetCategory, amount: parseFloat(budgetAmount) })
-      });
-
-      if (res.ok) {
-        setIsBudgetModalOpen(false);
-        const bRes = await fetchWithAuth(`${API_BASE}/budgets`);
-        if (bRes.ok) setBudgets(await bRes.json());
-      }
-    } catch (err) {
-      console.error('Error saving budget:', err);
-    }
-  };
-
-  const handleDeleteBudget = async (b) => {
-    const confirmed = await showConfirm(
-      `Are you sure you want to delete the ${b.category} budget limit?`,
-      'Delete Budget',
-      'Delete',
-      true
-    );
-    if (!confirmed) return;
-
-    try {
-      const id = b.id || b._id;
-      const res = await fetchWithAuth(`${API_BASE}/budgets/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setBudgets(prev => prev.filter(item => (item.id || item._id) !== id && item.category !== b.category));
-      }
-    } catch (err) {
-      console.error('Error deleting budget:', err);
-    }
-  };
 
   // Savings Handlers
   const handleSaveGoal = async (e) => {
@@ -173,174 +97,9 @@ export default function BudgetsAndSavings() {
 
   return (
     <div className="space-y-8">
-      {/* Section 1: Category Budgets */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <PieChart className="w-5 h-5 text-emerald-500" />
-              <h3 className="section-title">
-                Category budgets
-              </h3>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Configure and track real-time monthly limits for your expenses
-            </p>
-          </div>
+      <Budgets />
 
-          <button
-            onClick={() => handleOpenBudgetModal(null)}
-            className="btn-primary shrink-0"
-          >
-            <Plus className="w-4 h-4" /> Set Category Budget
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {/* Overall Budget Card */}
-          <div className="app-card space-y-3">
-            <div className="flex items-start justify-between">
-              <div>
-                <h4 className="text-base font-bold text-slate-800 dark:text-white">Overall Budget</h4>
-                <span className="text-xs text-content-muted dark:text-slate-400">Monthly limit</span>
-              </div>
-              <div className="text-right">
-                <span className="text-sm font-semibold text-slate-800 dark:text-white">
-                  {overallBudget ? `${settings.currency}${overallBudget.amount.toLocaleString()}` : 'Not Set'}
-                </span>
-                <span className="text-[11px] text-slate-400 block">
-                  Spent: {settings.currency}{totalMonthSpent.toLocaleString()}
-                </span>
-              </div>
-            </div>
-
-            {overallBudget ? (
-              <>
-                {(() => {
-                  const pct = Math.min(100, Math.round((totalMonthSpent / overallBudget.amount) * 100));
-                  const isOver = totalMonthSpent > overallBudget.amount;
-                  return (
-                    <>
-                      <div className="w-full bg-slate-100 dark:bg-night-control rounded-full h-1.5 overflow-hidden">
-                        <div
-                          className={`bar-right h-full rounded-full transition-all duration-500 ${
-                            isOver ? 'bg-rose-500' : pct > 80 ? 'bg-amber-500' : 'bg-emerald-500'
-                          }`}
-                          style={{ width: `${pct}%` }}
-                        ></div>
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span className={isOver ? 'text-rose-500' : 'text-slate-500'}>{pct}% Limit Used</span>
-                        <div className="flex items-center gap-2">
-                          <span className={isOver ? 'text-rose-600 font-semibold' : 'text-emerald-600'}>
-                            {isOver ? `Over by ${settings.currency}${(totalMonthSpent - overallBudget.amount).toLocaleString()}` : 'Within Budget'}
-                          </span>
-                          <button
-                            onClick={() => handleOpenBudgetModal(overallBudget)}
-                            aria-label="Edit" className="icon-btn"
-                            title="Edit"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteBudget(overallBudget)}
-                            aria-label="Delete" className="icon-btn icon-btn-danger"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </>
-                  );
-                })()}
-              </>
-            ) : (
-              <>
-                <p className="text-xs text-slate-400 italic pt-2">No overall budget limit configured</p>
-                <button
-                  onClick={() => {
-                    setEditingBudgetId(null);
-                    setBudgetCategory('Overall');
-                    setBudgetAmount('');
-                    setIsBudgetModalOpen(true);
-                  }}
-                  className="text-xs text-emerald-600 font-bold hover:underline"
-                >
-                  Set Overall Limit Now
-                </button>
-              </>
-            )}
-          </div>
-
-          {/* Dynamic Category Budget Cards */}
-          {categoryBudgets.map((b) => {
-            const spent = getCategorySpent(b.category);
-            const pct = Math.min(100, Math.round((spent / b.amount) * 100));
-            const isOver = spent > b.amount;
-
-            return (
-              <div key={b.id || b._id} className="app-card space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <CategoryIcon name={b.category} />
-                  <div className="min-w-0 flex-1">
-                    <h4 className="text-base font-bold text-slate-800 dark:text-white">{b.category} Budget</h4>
-                    <span className="text-xs text-content-muted dark:text-slate-400">Monthly limit</span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-sm font-semibold text-slate-800 dark:text-white">
-                      {settings.currency}{b.amount.toLocaleString()}
-                    </span>
-                    <span className="text-[11px] text-slate-400 block">
-                      Spent: {settings.currency}{spent.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="w-full bg-slate-100 dark:bg-night-control rounded-full h-1.5 overflow-hidden">
-                  <div
-                    className={`bar-right h-full rounded-full transition-all duration-500 ${
-                      isOver ? 'bg-rose-500' : pct > 80 ? 'bg-amber-500' : 'bg-emerald-500'
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  ></div>
-                </div>
-
-                <div className="flex items-center justify-between text-[11px] font-bold">
-                  <span className={isOver ? 'text-rose-500' : 'text-slate-500'}>{pct}% Limit Used</span>
-                  <span className={`ml-auto mr-1 ${isOver ? 'text-rose-600' : 'text-emerald-600'}`}>
-                    {isOver ? `Over by ${settings.currency}${(spent - b.amount).toLocaleString()}` : 'Within Budget'}
-                  </span>
-                  <div className="flex items-center -mr-3 md:mr-0">
-                    <button type="button" onClick={() => handleOpenBudgetModal(b)} aria-label={`Edit ${b.category} budget`} className="icon-btn">
-                      <Edit3 className="w-4 h-4" />
-                    </button>
-                    <button type="button" onClick={() => handleDeleteBudget(b)} aria-label={`Delete ${b.category} budget`} className="icon-btn icon-btn-danger">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-
-          {categoryBudgets.length === 0 && (
-            <div className="app-card border-dashed border-2 border-slate-200 dark:border-night-line flex flex-col items-center justify-center p-6 text-center space-y-2">
-              <Target className="w-8 h-8 text-slate-300 dark:text-slate-600" />
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">No Category Limits Set</p>
-              <p className="text-[11px] text-slate-400">Set limits on Food, Travel, Rent or Fuel to avoid overspending.</p>
-              <button
-                onClick={() => handleOpenBudgetModal(null)}
-                className="mt-2 text-xs text-emerald-600 font-bold hover:underline"
-              >
-                + Add Category Budget
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Section 2: Savings Goals */}
+      {/* Savings Goals */}
       <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-night-line">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
@@ -451,51 +210,6 @@ export default function BudgetsAndSavings() {
           </div>
         )}
       </div>
-
-      {/* Set Budget Modal */}
-      {isBudgetModalOpen && (
-        <div className="sheet-backdrop">
-          <div className="glass-modal sheet sm:max-w-md">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-800 dark:text-white">
-                {editingBudgetId ? 'Edit Budget Limit' : 'Set Category Budget'}
-              </h3>
-              <button onClick={() => setIsBudgetModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveBudget} className="space-y-4">
-              <div>
-                <label className="form-label">Category</label>
-                <select
-                  value={budgetCategory}
-                  onChange={(e) => setBudgetCategory(e.target.value)}
-                  disabled={!!editingBudgetId}
-                  className="form-input"
-                >
-                  <option value="Overall">Overall Budget</option>
-                  {categories.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="form-label">Monthly Limit ({settings.currency})</label>
-                <input
-                  type="number" inputMode="decimal"
-                  step="any"
-                  required
-                  placeholder="e.g. 5000"
-                  value={budgetAmount}
-                  onChange={(e) => setBudgetAmount(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-              <button type="submit" className="btn-primary w-full">
-                Save Budget Limit
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Create Savings Goal Modal */}
       {isSavingsModalOpen && (

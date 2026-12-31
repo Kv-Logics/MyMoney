@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, EmailStr, field_validator
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
 
 # User schemas
@@ -95,9 +95,9 @@ class CategoryUpdate(BaseModel):
 
 # Budget schemas
 class BudgetCreate(BaseModel):
-    category: str # "Overall", "Weekly Allowance", or specific category name
-    amount: float = Field(..., gt=0)
-    period: Optional[str] = "monthly" # "monthly" or "weekly"
+    category: str = Field(..., min_length=1) # "Overall", "Weekly Allowance", or specific category name
+    amount: float = Field(..., gt=0, allow_inf_nan=False)
+    period: Optional[Literal["monthly", "weekly"]] = None # None keeps what an existing budget has
     reset_day: Optional[str] = "Monday"
 
 # Pocket Money / Allowance Box schemas
