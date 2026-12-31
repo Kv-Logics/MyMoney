@@ -18,7 +18,6 @@ export default function Header({ onOpenExpenseModal, onOpenQuickActions, onOpenM
     'ai-agent': 'AI Mode',
     expenses: 'Expenses',
     budgets: 'Budgets & Savings',
-    profit: 'Daily Profit Tracker',
     tasks: 'Tasks',
     reports: 'Reports',
     sharing: 'Sharing',

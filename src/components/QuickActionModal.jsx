@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, TrendingUp, Gift, X, ArrowRight, Receipt, DollarSign } from 'lucide-react';
+import { Plus, Gift, X, ArrowRight, Receipt, DollarSign } from 'lucide-react';
 
 export default function QuickActionModal({ isOpen, onClose, onSelectAction }) {
   if (!isOpen) return null;
@@ -12,14 +12,6 @@ export default function QuickActionModal({ isOpen, onClose, onSelectAction }) {
       icon: <DollarSign className="w-5 h-5" />,
       tile: '#0d9f7a',
       borderHover: 'hover:border-emerald-500/50 hover:bg-emerald-500/5',
-    },
-    {
-      id: 'profit',
-      title: 'Record Profit',
-      description: 'Track daily business profit & revenue earnings',
-      icon: <TrendingUp className="w-5 h-5" />,
-      tile: '#d98200',
-      borderHover: 'hover:border-amber-500/50 hover:bg-amber-500/5',
     },
     {
       id: 'pocket-money',

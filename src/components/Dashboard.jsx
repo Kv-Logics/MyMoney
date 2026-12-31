@@ -37,8 +37,6 @@ export default function Dashboard({ onOpenPocketMoneyModal, onOpenPocketMoneyHis
     user,
     expenses,
     budgets,
-    dailyProfits,
-    profitSummary,
     settings,
     setActiveTab
   } = useApp();
@@ -112,9 +110,6 @@ export default function Dashboard({ onOpenPocketMoneyModal, onOpenPocketMoneyHis
   const remainingBudget = budgetAmount - totalAllMonthSpent;
   const isOverBudget = overallBudget && remainingBudget < 0;
   const budgetUsedPct = overallBudget ? Math.round((totalAllMonthSpent / (budgetAmount || 1)) * 100) : 0;
-
-  const todayProfitRecord = (dailyProfits || []).find(p => p.date === todayStr);
-  const todayProfit = todayProfitRecord ? todayProfitRecord.amount : 0;
 
   const dayOfWeek = (d.getDay() + 6) % 7; // 0 = Mon, 6 = Sun
   const mondayDate = new Date(d);

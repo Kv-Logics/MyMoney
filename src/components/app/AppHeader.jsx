@@ -4,7 +4,6 @@ import { useApp } from '../../context/AppContext';
 
 const TITLES = {
   expenses: 'Expenses',
-  profit: 'Profit',
   budgets: 'Budgets and savings',
   reports: 'Reports',
   'ai-agent': 'Speak or type expenses',

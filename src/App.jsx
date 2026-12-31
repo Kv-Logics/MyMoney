@@ -7,7 +7,6 @@ import Dashboard from './components/Dashboard';
 import VoiceAgentPage from './components/VoiceAgentPage';
 import Expenses from './components/Expenses';
 import BudgetsAndSavings from './components/BudgetsAndSavings';
-import ProfitTracker from './components/ProfitTracker';
 import TasksPage from './components/TasksPage';
 import ReportsPage from './components/ReportsPage';
 import SharingPage from './components/SharingPage';
@@ -16,7 +15,6 @@ import SettingsPage from './components/SettingsPage';
 import ServerWakeupOverlay from './components/ServerWakeupOverlay';
 import ConfirmModal from './components/ConfirmModal';
 import AuthModal from './components/AuthModal';
-import ProfitModal from './components/ProfitModal';
 import McpGuideModal from './components/McpGuideModal';
 import ExpenseModal from './components/ExpenseModal';
 import QuickActionModal from './components/QuickActionModal';
@@ -45,8 +43,6 @@ function MainContent() {
   useUpdateWatcher();
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [expenseModalData, setExpenseModalData] = useState(null);
-  const [isProfitModalOpen, setIsProfitModalOpen] = useState(false);
-  const [profitModalData, setProfitModalData] = useState(null);
   const [isMcpModalOpen, setIsMcpModalOpen] = useState(false);
   const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
   // null when closed, {} for a new deposit, { deposit } when editing one
@@ -75,10 +71,6 @@ function MainContent() {
           setIsExpenseModalOpen(false);
           return true;
         }
-        if (isProfitModalOpen) {
-          setIsProfitModalOpen(false);
-          return true;
-        }
         if (isMcpModalOpen) {
           setIsMcpModalOpen(false);
           return true;
@@ -95,7 +87,7 @@ function MainContent() {
         return false;
       }
     });
-  }, [isQuickActionOpen, pocketMoneyForm, isPocketMoneyHistoryOpen, isExpenseModalOpen, isProfitModalOpen, isMcpModalOpen, isMobileMenuOpen, activeTab]);
+  }, [isQuickActionOpen, pocketMoneyForm, isPocketMoneyHistoryOpen, isExpenseModalOpen, isMcpModalOpen, isMobileMenuOpen, activeTab]);
 
   const mainRef = useRef(null);
   useEffect(() => {
@@ -116,16 +108,9 @@ function MainContent() {
     startReminder(() => handleOpenExpenseModal(null));
   }, []);
 
-  const handleOpenProfitModal = (data = null) => {
-    setProfitModalData(data);
-    setIsProfitModalOpen(true);
-  };
-
   const handleSelectQuickAction = (actionId) => {
     if (actionId === 'expense') {
       handleOpenExpenseModal(null);
-    } else if (actionId === 'profit') {
-      handleOpenProfitModal(null);
     } else if (actionId === 'pocket-money') {
       setPocketMoneyForm({});
     }
@@ -198,12 +183,6 @@ function MainContent() {
             />
           )}
 
-          {activeTab === 'profit' && (
-            <ProfitTracker
-              onOpenProfitModal={handleOpenProfitModal}
-            />
-          )}
-
           {activeTab === 'budgets' && <BudgetsAndSavings />}
           {activeTab === 'tasks' && <TasksPage />}
           {activeTab === 'reports' && <ReportsPage />}
@@ -218,7 +197,7 @@ function MainContent() {
         {isAppUi ? <AppBottomBar onAddExpense={() => handleOpenExpenseModal(null)} /> : <MobileBottomNav />}
       </div>
 
-      {/* Quick Action Sheet Modal (1. Add Expense, 2. Record Profit, 3. Pocket Money) */}
+      {/* Quick Action Sheet Modal (Add Expense, Pocket Money) */}
       <QuickActionModal
         isOpen={isQuickActionOpen}
         onClose={() => setIsQuickActionOpen(false)}
@@ -246,14 +225,6 @@ function MainContent() {
           setExpenseModalData(null);
         }}
         initialData={expenseModalData}
-      />
-      <ProfitModal 
-        isOpen={isProfitModalOpen} 
-        onClose={() => {
-          setIsProfitModalOpen(false);
-          setProfitModalData(null);
-        }}
-        initialData={profitModalData}
       />
       <McpGuideModal 
         isOpen={isMcpModalOpen} 

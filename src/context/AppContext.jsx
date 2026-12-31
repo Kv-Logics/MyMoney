@@ -9,7 +9,7 @@ const AppContext = createContext();
 const NO_EXPENSES = [];
 const GUEST_TOKEN = 'guest_token_demo';
 
-const VALID_TABS = ['dashboard', 'ai-agent', 'expenses', 'profit', 'budgets', 'tasks', 'reports', 'sharing', 'audit-log', 'settings'];
+const VALID_TABS = ['dashboard', 'ai-agent', 'expenses', 'budgets', 'tasks', 'reports', 'sharing', 'audit-log', 'settings'];
 
 function getInitialTab() {
   if (typeof window !== 'undefined') {
@@ -75,8 +75,6 @@ export function AppProvider({ children }) {
   );
   const [budgets, setBudgets] = useState(cachedData.budgets || []);
   const [savingsGoals, setSavingsGoals] = useState(cachedData.savingsGoals || []);
-  const [dailyProfits, setDailyProfits] = useState(cachedData.dailyProfits || []);
-  const [profitSummary, setProfitSummary] = useState(cachedData.profitSummary || { total_profit: 0, profitable_days: 0, loss_days: 0, average_daily_profit: 0 });
   const [tasks, setTasks] = useState(cachedData.tasks || []);
   const [sharingList, setSharingList] = useState(cachedData.sharingList || []);
   const [sharedByList, setSharedByList] = useState(cachedData.sharedByList || []);
@@ -153,19 +151,15 @@ export function AppProvider({ children }) {
       setExpenses(mockExpenses);
       setBudgets(mockBudgets);
       setPocketMoneyData({ deposits: [{ id: 'gp1', amount: 2000, start_date: todayStr, note: 'From Dad' }] });
-      setDailyProfits([{ date: todayStr, amount: 350, note: 'Freelance earnings' }]);
-      setProfitSummary({ total_profit: 350, profitable_days: 1, loss_days: 0, average_daily_profit: 350 });
       return;
     }
 
     const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
     
     // Fetch all required data concurrently with individual error safety
-    const [expRes, budRes, profRes, profSumRes, tasksRes, auditRes, savRes, shareWithRes, shareByRes, catRes, pmRes, paymRes] = await Promise.all([
+    const [expRes, budRes, tasksRes, auditRes, savRes, shareWithRes, shareByRes, catRes, pmRes, paymRes] = await Promise.all([
       fetchExpenses(headers),
       fetchWithAuth(`${API_BASE}/budgets`, { headers }),
-      fetchWithAuth(`${API_BASE}/profit`, { headers }).catch(() => ({ ok: false })),
-      fetchWithAuth(`${API_BASE}/profit/summary`, { headers }).catch(() => ({ ok: false })),
       fetchWithAuth(`${API_BASE}/tasks`, { headers }).catch(() => ({ ok: false })),
       fetchWithAuth(`${API_BASE}/audit-logs`, { headers }).catch(() => ({ ok: false })),
       fetchWithAuth(`${API_BASE}/savings`, { headers }).catch(() => ({ ok: false })),
@@ -192,27 +186,6 @@ export function AppProvider({ children }) {
       throw new Error('401 Unauthorized');
     }
 
-    let _dailyProfits = dailyProfits;
-    if (profRes && profRes.ok) {
-      try {
-        const profData = await profRes.json();
-        _dailyProfits = profData.records || [];
-        setDailyProfits(_dailyProfits);
-      } catch (e) {
-        console.warn('Profit parsing warning:', e);
-      }
-    }
-
-    let _profitSummary = profitSummary;
-    if (profSumRes && profSumRes.ok) {
-      try {
-        _profitSummary = await profSumRes.json();
-        setProfitSummary(_profitSummary);
-      } catch (e) {
-        console.warn('Profit summary parsing warning:', e);
-      }
-    }
-    
     // Optional endpoints
     const _tasks = tasksRes && tasksRes.ok ? await tasksRes.json() : [];
     if (tasksRes && tasksRes.ok) setTasks(_tasks);
@@ -269,8 +242,6 @@ export function AppProvider({ children }) {
       // Already up to date, and may hold an expense sent since the list was read
       expenses: cached?.expenses || newExpenses,
       budgets: _budgets,
-      dailyProfits: _dailyProfits,
-      profitSummary: _profitSummary,
       tasks: _tasks,
       auditLogs: _auditLogs,
       savingsGoals: _savingsGoals,
@@ -594,8 +565,6 @@ export function AppProvider({ children }) {
     setPaymentMethods(DEFAULT_PAYMENT_METHODS);
     setBudgets([]);
     setSavingsGoals([]);
-    setDailyProfits([]);
-    setProfitSummary(null);
     setTasks([]);
     setPocketMoneyData({ deposits: [] });
     setSharingList([]);
@@ -649,8 +618,6 @@ export function AppProvider({ children }) {
       budgets, setBudgets,
       pocketMoneyData, setPocketMoneyData, refreshPocketMoney,
       savingsGoals, setSavingsGoals,
-      dailyProfits, setDailyProfits,
-      profitSummary, setProfitSummary,
       tasks, setTasks,
       sharingList, setSharingList,
       sharedByList, setSharedByList,

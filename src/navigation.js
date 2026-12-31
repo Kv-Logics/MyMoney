@@ -1,11 +1,10 @@
-import { TrendingUp, PiggyBank, FileText, CheckSquare, Mic, Users, Settings, History } from 'lucide-react';
+import { PiggyBank, FileText, CheckSquare, Mic, Users, Settings, History } from 'lucide-react';
 
 export const ADMINS = ['keerthivasan.220722@gmail.com', 'a.keerthivasan7676@gmail.com'];
 
 // Shared by the app's menu and the website's sidebar, so both list the same pages under the same names
 export const NAV_GROUPS = [
   { title: 'Money', items: [
-    { id: 'profit', label: 'Profit', hint: 'What you earn each day', icon: TrendingUp },
     { id: 'budgets', label: 'Budgets and savings', icon: PiggyBank },
     { id: 'reports', label: 'Reports', icon: FileText }
   ] },

@@ -1,22 +1,22 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { LayoutDashboard, DollarSign, TrendingUp, Menu, Sparkles, ExternalLink } from 'lucide-react';
+import { LayoutDashboard, DollarSign, Menu, Sparkles, ExternalLink } from 'lucide-react';
 import { CHATGPT_LOGO, openChatGPT } from '../chatgpt';
 
 export default function MobileBottomNav() {
   const { activeTab, setActiveTab, setIsMobileMenuOpen } = useApp();
 
-  const markerSlot = { dashboard: 0, expenses: 1, profit: 3 }[activeTab];
+  const markerSlot = { dashboard: 0, expenses: 1 }[activeTab];
 
   return (
     <nav className="md:hidden sticky bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-night/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-night-line px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-colors duration-200">
       <div className="relative flex items-stretch justify-around max-w-lg mx-auto">
         <span
           aria-hidden="true"
-          className={`absolute -top-[5px] left-0 w-1/5 flex justify-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${markerSlot === undefined ? 'opacity-0' : 'opacity-100'}`}
-          style={{ transform: `translateX(${(markerSlot ?? 4) * 100}%)` }}
+          className={`absolute -top-[5px] left-0 w-1/4 flex justify-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${markerSlot === undefined ? 'opacity-0' : 'opacity-100'}`}
+          style={{ transform: `translateX(${(markerSlot ?? 3) * 100}%)` }}
         >
-          <span className={`h-[3px] w-8 rounded-b-full transition-colors duration-300 ${activeTab === 'profit' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+          <span className="h-[3px] w-8 rounded-b-full bg-emerald-500" />
         </span>
         {/* 1. Overview */}
         <button
@@ -69,21 +69,7 @@ export default function MobileBottomNav() {
           </span>
         </button>
 
-        {/* 4. Profit */}
-        <button
-          onClick={() => setActiveTab('profit')}
-          aria-current={activeTab === 'profit' ? 'page' : undefined}
-          className={`flex-1 min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 ${
-            activeTab === 'profit'
-              ? 'text-amber-600 dark:text-amber-400'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <TrendingUp className={`w-[22px] h-[22px] ${activeTab === 'profit' ? 'stroke-[2.5]' : 'stroke-2'}`} />
-          <span className={`text-[11px] tracking-tight ${activeTab === 'profit' ? 'font-semibold' : 'font-medium'}`}>Profit</span>
-        </button>
-
-        {/* 5. Menu */}
+        {/* 4. Menu */}
         <button
           onClick={() => setIsMobileMenuOpen(true)}
           aria-label="Open more menu"
