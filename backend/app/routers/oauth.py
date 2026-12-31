@@ -127,7 +127,7 @@ def check_authorize_request(params: dict):
     """Returns a response when the request cannot go ahead, otherwise None."""
     if not ALLOWED_REDIRECT_URIS.fullmatch(params["redirect_uri"]):
         # Never redirect here: the address is not one we trust
-        return problem_page("This link did not come from ChatGPT. Open ChatGPT and connect MyMoney from its settings.")
+        return problem_page("This link did not come from ChatGPT. Open Plugins in ChatGPT and connect MyMoney from there.")
     problem = None
     if not is_valid_resource(params["resource"]):
         problem = ("invalid_target", "Invalid resource indicator")

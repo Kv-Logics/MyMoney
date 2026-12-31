@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Source of public/mymoney-chatgpt-guide.pdf. After a change, from the project folder:
+     google-chrome --headless=new --no-pdf-header-footer --virtual-time-budget=8000 --print-to-pdf=public/mymoney-chatgpt-guide.pdf "file://$PWD/docs/chatgpt-guide/guide.html" -->
+<head>
+<meta charset="UTF-8">
+<title>Connect MyMoney to ChatGPT</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #0f172a; font: 12.5pt/1.5 'Plus Jakarta Sans', sans-serif; -webkit-print-color-adjust: exact; }
+.page { height: 297mm; padding: 16mm 18mm; position: relative; break-after: page; overflow: hidden; }
+.page:last-child { break-after: auto; }
+.top { background: #063f2f; color: #fff; margin: -16mm -18mm 9mm; padding: 14mm 18mm 11mm; }
+.top svg { width: 16mm; display: block; }
+h1 { font-size: 27pt; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; margin: 6mm 0 2mm; }
+.top p { margin: 0; color: rgba(255,255,255,.85); }
+h2 { font-size: 17pt; line-height: 1.25; font-weight: 600; margin: 0 0 1.5mm; display: flex; gap: 4mm; align-items: center; }
+h2 span, .key b.n, .mark { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #ffc94d; color: #0f172a; font-weight: 600; flex: none; }
+h2 span { width: 10mm; height: 10mm; font-size: 14pt; }
+h3 { font-size: 14pt; font-weight: 600; margin: 0 0 2mm; }
+p { margin: 0 0 3mm; }
+.step { margin-bottom: 9mm; }
+.step > p, .step > .shot { margin-left: 14mm; }
+.need { background: #ecfdf5; border-radius: 4mm; padding: 5mm 6mm; margin-bottom: 9mm; }
+ul { margin: 0; padding-left: 5mm; } li + li { margin-top: 1mm; }
+.shot { position: relative; display: block; width: fit-content; }
+.shot img { display: block; border-radius: 3mm; border: 1px solid #cbd5e1; }
+.ring, .mark { font-style: normal; } .ring { position: absolute; border: 1mm solid #ffc94d; border-radius: 3mm; }
+.mark { position: absolute; width: 8mm; height: 8mm; font-size: 12pt; transform: translate(-50%, -50%); box-shadow: 0 0 0 .6mm #0f172a; }
+.form { display: flex; gap: 8mm; align-items: flex-start; }
+.key { list-style: none; padding: 0; } .key li { display: flex; gap: 3mm; } .key li + li { margin-top: 6mm; }
+.key b.n { width: 8mm; height: 8mm; font-size: 12pt; }
+.key div { padding-top: .5mm; }
+.url { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 3mm; padding: 3.5mm 5mm; font: 500 13.5pt 'DejaVu Sans Mono', monospace; margin: 0 0 7mm 14mm; }
+.ask { list-style: none; padding: 0; margin: 0 0 0 14mm; }
+.ask li { width: fit-content; background: #ecfdf5; color: #064e3b; border-radius: 4mm 4mm 4mm 1mm; padding: 2mm 4.5mm; }
+.ask li + li { margin-top: 2mm; }
+dl { margin: 0; } dt { font-weight: 600; } dd { margin: 0 0 3mm; color: #334155; }
+.line { border-top: 1px solid #cbd5e1; padding-top: 6mm; }
+footer { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; display: flex; justify-content: space-between; color: #526070; font-size: 9.5pt; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="top">
+    <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#0b5a43"/><path d="M146 374V206L256 316L366 206V374" fill="none" stroke="#4ade9f" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="166" r="40" fill="#ffc94d"/></svg>
+    <h1>Connect MyMoney to ChatGPT</h1>
+    <p>Then you can ask about your spending, or add an expense, just by chatting.</p>
+  </div>
+
+  <div class="need">
+    <h3>Before you start</h3>
+    <ul>
+      <li>Use a computer, and open <b>chatgpt.com</b> in the browser.</li>
+      <li>Have your MyMoney login ready: your Google account, or your email and password.</li>
+      <li>You only do this once.</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <h2><span>1</span>Click Plugins</h2>
+    <p>It is in the menu on the left side of ChatGPT.</p>
+    <div class="shot"><img src="plugins.png" style="width:56mm" alt="ChatGPT menu with Plugins"><i class="ring" style="left:0;top:56%;width:100%;height:17.5%"></i></div>
+  </div>
+
+  <div class="step">
+    <h2><span>2</span>Click Add, then Add custom MCP server</h2>
+    <p>The Add button is at the top right. A small list opens; choose the last line.</p>
+    <div class="shot"><img src="add.png" style="width:138mm" alt="Add menu in ChatGPT Plugins"><i class="ring" style="left:83.6%;top:17%;width:10.8%;height:16%;border-radius:8mm"></i><i class="ring" style="left:69%;top:59%;width:23.8%;height:14.5%"></i></div>
+  </div>
+  <footer><span>MyMoney guide</span><span>1 of 3</span></footer>
+</section>
+
+<section class="page">
+  <div class="step" style="margin-bottom:0">
+    <h2><span>3</span>Fill in the form</h2>
+    <p>You will need this address. Select it here, copy it, and paste it into box B.</p>
+    <div class="url">https://mymoney-jd0n.onrender.com/mcp</div>
+    <div class="form">
+      <div class="shot"><img src="form.png" style="width:108mm" alt="Add custom MCP server form">
+        <i class="mark" style="left:8.5%;top:22.5%">A</i>
+        <i class="mark" style="left:8.5%;top:43%">B</i>
+        <i class="mark" style="left:8.5%;top:52.3%">C</i>
+        <i class="mark" style="left:8.5%;top:83.3%">D</i>
+        <i class="mark" style="left:85.4%;top:91%">E</i>
+      </div>
+      <ul class="key">
+        <li><b class="n">A</b><div><b>Name</b><br>Type MyMoney</div></li>
+        <li><b class="n">B</b><div><b>Connection</b><br>Paste the address</div></li>
+        <li><b class="n">C</b><div><b>Authentication</b><br>Leave it on OAuth</div></li>
+        <li><b class="n">D</b><div><b>Tick the box</b><br>I understand and want to continue</div></li>
+        <li><b class="n">E</b><div><b>Create as a plugin</b><br>Click it to finish</div></li>
+      </ul>
+    </div>
+  </div>
+  <div class="line" style="margin-top:9mm">
+    <h3>What is the warning about?</h3>
+    <p>ChatGPT shows it for every address you add yourself. It means: only add addresses you trust. MyMoney can only show ChatGPT your own MyMoney records. It cannot reach your bank.</p>
+    <p>Leave the icon, the description and Advanced OAuth settings as they are.</p>
+  </div>
+  <footer><span>MyMoney guide</span><span>2 of 3</span></footer>
+</section>
+
+<section class="page">
+  <div class="form" style="gap:10mm;margin-bottom:8mm">
+    <div class="step" style="flex:1;margin:0">
+      <h2><span>4</span>Sign in to MyMoney</h2>
+      <p>This page opens. If ChatGPT shows an Install or Connect button first, click it.</p>
+      <p>Use the <b>same login</b> you use in the MyMoney app. If you joined with Google, choose the Google button.</p>
+      <p>You then return to ChatGPT, and MyMoney is connected.</p>
+    </div>
+    <div class="shot" style="margin:0"><img src="signin.png" style="width:66mm;border-radius:5mm" alt="MyMoney sign-in page"></div>
+  </div>
+
+  <div class="step">
+    <h2><span>5</span>Start asking</h2>
+    <p>Open a new chat, type <b>@</b>, choose <b>MyMoney</b>, then write your question.</p>
+    <ul class="ask">
+      <li>How much did I spend on food this week?</li>
+      <li>Add 120 for lunch today</li>
+      <li>Am I still inside my budget?</li>
+    </ul>
+  </div>
+
+  <div class="line">
+    <h3>If something does not work</h3>
+    <dl>
+      <dt>I cannot see Add custom MCP server</dt>
+      <dd>Your ChatGPT plan may not include it. OpenAI lists it for Business, Enterprise and Edu plans.</dd>
+      <dt>It says wrong email or password</dt>
+      <dd>If you joined with Google, use the Google button instead.</dd>
+      <dt>The first answer is slow</dt>
+      <dd>The MyMoney server may be asleep. Wait one minute and ask again.</dd>
+      <dt>I want to stop sharing</dt>
+      <dd style="margin:0">Open Plugins in ChatGPT, choose MyMoney and remove it.</dd>
+    </dl>
+  </div>
+  <footer><span>MyMoney guide</span><span>3 of 3</span></footer>
+</section>
+</body>
+</html>

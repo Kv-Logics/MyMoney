@@ -52,7 +52,7 @@ def test_full_oauth_pkce_flow_and_mcp_tools():
         f"&code_challenge={challenge}&code_challenge_method=S256&resource={RESOURCE_URI}&state=xyz123"
     )
     assert res_auth_page.status_code == 200
-    assert "Authorize ChatGPT" in res_auth_page.text
+    assert "Connect ChatGPT" in res_auth_page.text
 
     # 3. POST /oauth/authorize consent login
     res_auth_post = client.post(
