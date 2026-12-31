@@ -251,6 +251,27 @@ select:-webkit-autofill {
 /* The page is ready underneath; only the charts wait until they can be seen */
 .is-opening .bar-up, .is-opening .bar-right, .is-opening .arc-draw, .is-opening .glass-modal { animation-play-state: paused; }
 
+/* Login page: the logo is drawn, its coin drops in, the panel comes up. Plays once. */
+@keyframes login-draw { from { stroke-dashoffset: 1; opacity: 0; } 15% { opacity: 1; } }
+@keyframes login-coin {
+  0% { opacity: 0; transform: translateY(-190px); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  20% { opacity: 1; }
+  50% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  72% { transform: translateY(-34px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  100% { transform: translateY(0); }
+}
+@keyframes login-panel { from { transform: translateY(64px); opacity: 0; } }
+@keyframes login-nudge { 25% { transform: translateX(-6px); } 60% { transform: translateX(4px); } }
+.login-draw { stroke-dasharray: 1; animation: login-draw 600ms cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+.login-coin { animation: login-coin 700ms 380ms backwards; }
+.login-title { animation: rise-in 400ms 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.login-row { animation: rise-in 350ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.login-panel { animation: login-panel 450ms 100ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.login-nudge { animation: login-nudge 260ms ease-out; }
+.is-opening .login * { animation-play-state: paused; }
+/* Short phones keep the login buttons on screen */
+@media (max-width: 1023px) and (max-height: 700px) { .login-day { display: none; } }
+
 /* Finger tap in the download page's phone */
 @keyframes demo-tap {
   0% { opacity: 0; transform: scale(1.6); }

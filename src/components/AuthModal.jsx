@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { API_BASE } from '../api';
 import GoogleSignInButton, { isGoogleSignInAvailable } from './GoogleSignInButton';
-import { Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { LoginDay, LoginLogo } from './LoginHero';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function AuthModal() {
   const { isAuthModalOpen, login } = useApp();
@@ -125,145 +126,95 @@ export default function AuthModal() {
     );
   }
 
+  const quiet = 'min-h-[44px] w-full rounded-xl text-sm font-medium text-slate-600 hover:underline disabled:opacity-60 dark:text-slate-300';
+  const swap = (toPassword) => { setUsesPassword(toPassword); setError(''); };
+
   return (
-    <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4">
-      <div className="glass-modal max-w-md w-full rounded-2xl p-6 sm:p-8 max-h-full overflow-y-auto border border-slate-200 dark:border-night-line shadow-2xl space-y-6 bg-white dark:bg-night-raised">
-        <div className="text-center space-y-2">
-          <img src="/favicon.svg" alt="" className="w-14 h-14 mx-auto" />
-          <h2 className="text-2xl font-extrabold text-slate-800 dark:text-white tracking-tight">Welcome to MyMoney</h2>
-          <p className="text-xs text-slate-400">Personal & Business Finance Management</p>
+    <div role="dialog" aria-modal="true" aria-labelledby="login-title" className="login fixed inset-0 z-50 overflow-y-auto bg-forest">
+      <div className="flex min-h-full flex-col lg:flex-row">
+        <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-8 pt-[max(2rem,env(safe-area-inset-top))] text-center text-white">
+          <LoginLogo isBusy={isSubmitting} />
+          <h1 id="login-title" className="login-title text-3xl font-semibold tracking-tight lg:text-5xl">MyMoney</h1>
+          <div className={`login-day w-full justify-center lg:flex ${usesPassword ? 'hidden' : 'flex'}`}>
+            <LoginDay />
+          </div>
         </div>
 
-        {error && (
-          <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 rounded-xl text-xs text-rose-600 dark:text-rose-400 text-center font-semibold">
-            {error}
-          </div>
-        )}
+        <div className="login-panel flex flex-col justify-center rounded-t-[28px] bg-white px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-8 dark:bg-night-raised lg:w-[480px] lg:rounded-none lg:px-14">
+          <div className="mx-auto w-full max-w-sm space-y-4">
+            <h2 className="text-center text-xl font-semibold text-slate-900 dark:text-white">
+              {!usesPassword ? "Log in with your Google account" : isRegister ? 'Create your account' : 'Log in with your email'}
+            </h2>
 
-        {/* Hidden, not removed: Google draws its button once */}
-        {isGoogleSignInAvailable && (
-          <div className={usesPassword ? 'hidden' : 'space-y-3'}>
-            <p className="text-center text-base font-medium text-slate-700 dark:text-slate-200">Log in with your Google account</p>
-            <GoogleSignInButton onCredential={handleGoogleCredential} disabled={isSubmitting} />
-            {isSubmitting && (
-              <p role="status" className="flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-                {slowWarning ? 'Still logging you in. The first time can take a minute.' : 'Logging you in'}
+            {error && (
+              <p key={error} role="alert" className="login-nudge rounded-xl bg-rose-50 p-3 text-center text-sm font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                {error}
               </p>
             )}
-            <button
-              type="button"
-              onClick={() => { setUsesPassword(true); setError(''); }}
-              disabled={isSubmitting}
-              className="min-h-[44px] w-full rounded-xl text-sm font-medium text-slate-600 hover:underline disabled:opacity-60 dark:text-slate-300"
-            >
-              Use email and password
-            </button>
-          </div>
-        )}
 
-        {usesPassword && <form onSubmit={handleSubmit} className="space-y-4">
-          {isRegister && (
-            <div>
-              <label className="block text-xs font-bold text-slate-400 mb-1">Full Name</label>
-              <input
-                type="text"
-                required
-                placeholder="kv"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
-              />
+            {/* Hidden, not removed: Google draws its button once */}
+            {isGoogleSignInAvailable && (
+              <div className={usesPassword ? 'hidden' : 'page-enter space-y-2'}>
+                <GoogleSignInButton onCredential={handleGoogleCredential} disabled={isSubmitting} />
+                <button type="button" onClick={() => swap(true)} disabled={isSubmitting} className={quiet}>
+                  Use email and password
+                </button>
+              </div>
+            )}
+
+            {usesPassword && (
+              <form onSubmit={handleSubmit} className="page-enter space-y-4">
+                {isRegister && (
+                  <div>
+                    <label htmlFor="login-name" className="form-label">Your name</label>
+                    <input id="login-name" type="text" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="form-input" />
+                  </div>
+                )}
+                <div>
+                  <label htmlFor="login-email" className="form-label">Email</label>
+                  <input id="login-email" type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="form-input" />
+                </div>
+                <div>
+                  <label htmlFor="login-password" className="form-label">Password{isRegister ? ', at least 4 characters' : ''}</label>
+                  <div className="relative">
+                    <input
+                      id="login-password" type={showPassword ? 'text' : 'password'} required minLength={4}
+                      autoComplete={isRegister ? 'new-password' : 'current-password'}
+                      value={password} onChange={(e) => setPassword(e.target.value)} className="form-input !pr-12"
+                    />
+                    <button
+                      type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-500 dark:text-slate-400"
+                    >
+                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    </button>
+                  </div>
+                </div>
+                <button type="submit" disabled={isSubmitting} className="btn-primary min-h-[48px] w-full !text-base disabled:opacity-60">
+                  {isRegister ? 'Create account' : 'Log in'}
+                </button>
+                <div>
+                  <button type="button" onClick={() => { setIsRegister(!isRegister); setError(''); }} disabled={isSubmitting} className={quiet}>
+                    {isRegister ? 'I already have an account' : 'Create a new account'}
+                  </button>
+                  {isGoogleSignInAvailable && (
+                    <button type="button" onClick={() => swap(false)} disabled={isSubmitting} className={quiet}>Back to Google login</button>
+                  )}
+                </div>
+              </form>
+            )}
+
+            {isSubmitting && (
+              <p role="status" className="animate-fade-in text-center text-sm text-slate-700 dark:text-slate-200">
+                {slowWarning ? 'Still going. The server was asleep, so this can take a minute.' : isRegister && usesPassword ? 'Creating your account' : 'Logging you in'}
+              </p>
+            )}
+
+            <div className="flex items-center justify-center gap-2 border-t border-slate-100 pt-2 text-sm text-slate-600 dark:border-night-line dark:text-slate-300">
+              <button type="button" onClick={handleGuestLogin} className="min-h-[44px] px-3 hover:underline">Look around first</button>
+              <a href="https://my-money-avv.vercel.app/privacy" target="_blank" rel="noreferrer" className="flex min-h-[44px] items-center px-3 hover:underline">Privacy policy</a>
             </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">Email Address</label>
-            <input
-              type="email"
-              required
-              placeholder="user@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
-            />
           </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-bold text-slate-400">Password</label>
-              <span className="text-[10px] text-slate-400">Min 4 chars</span>
-            </div>
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                minLength={4}
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-night-control border border-slate-200 dark:border-night-active rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                tabIndex={-1}
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2"
-          >
-            {isSubmitting && <RefreshCw className="w-4 h-4 animate-spin" />}
-            <span>
-              {isSubmitting
-                ? (isRegister ? 'Creating Account...' : 'Signing In...')
-                : (isRegister ? 'Create Account' : 'Sign In')}
-            </span>
-          </button>
-
-          {slowWarning && isSubmitting && (
-            <p className="text-[11px] text-amber-500 text-center animate-pulse font-medium">
-              Free backend is waking up (takes ~45s on cold start). Please wait...
-            </p>
-          )}
-          {isGoogleSignInAvailable && (
-            <button
-              type="button"
-              onClick={() => { setUsesPassword(false); setError(''); }}
-              disabled={isSubmitting}
-              className="min-h-[44px] w-full rounded-xl text-sm font-medium text-slate-600 hover:underline disabled:opacity-60 dark:text-slate-300"
-            >
-              Back to Google login
-            </button>
-          )}
-        </form>}
-
-        <button
-          onClick={handleGuestLogin}
-          className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-night-control dark:hover:bg-night-active text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl border border-slate-200 dark:border-night-active transition"
-        >
-          Continue as Guest
-        </button>
-
-        <div className="text-center">
-          {usesPassword && (
-            <button
-              onClick={() => setIsRegister(!isRegister)}
-              className="text-xs text-emerald-600 hover:underline font-semibold"
-            >
-              {isRegister ? 'Already have an account? Sign In' : "Don't have an account? Register"}
-            </button>
-          )}
-          <a href="https://my-money-avv.vercel.app/privacy" target="_blank" rel="noreferrer" className="mx-auto mt-1 flex min-h-[44px] w-fit items-center px-3 text-xs text-content-muted hover:underline dark:text-slate-400">
-            Privacy policy
-          </a>
         </div>
       </div>
     </div>

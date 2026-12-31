@@ -38,7 +38,7 @@ import { isAppUi } from './api';
 import { initCapacitor, updateNativeStatusBar } from './native/capacitor';
 
 function MainContent() {
-  const { activeTab, setActiveTab, activeOwner, isMobileMenuOpen, setIsMobileMenuOpen, theme } = useApp();
+  const { activeTab, setActiveTab, activeOwner, isMobileMenuOpen, setIsMobileMenuOpen, theme, isAuthModalOpen } = useApp();
   const [isCovered, setIsCovered] = useState(isAppUi);
   useUpdateWatcher();
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
@@ -95,8 +95,8 @@ function MainContent() {
   }, [activeTab]);
 
   useEffect(() => {
-    updateNativeStatusBar(theme, isCovered);
-  }, [theme, isCovered]);
+    updateNativeStatusBar(theme, isCovered || isAuthModalOpen);
+  }, [theme, isCovered, isAuthModalOpen]);
 
   const handleOpenExpenseModal = (data = null) => {
     setExpenseModalData(data);
